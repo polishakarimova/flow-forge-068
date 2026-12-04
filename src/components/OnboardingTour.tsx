@@ -148,9 +148,9 @@ export function OnboardingTour({ onClose }: { onClose: () => void }) {
       <div
         className={`relative w-full max-w-[420px] mx-4 transition-all duration-300 ${isAnimating ? "opacity-0 scale-95" : "opacity-100 scale-100"}`}
       >
-        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
+        <div className="bg-card rounded-3xl shadow-2xl overflow-hidden">
           {/* Progress bar */}
-          <div className="h-1 bg-gray-100">
+          <div className="h-1 bg-muted">
             <div
               className="h-full transition-all duration-500 ease-out rounded-full"
               style={{ width: `${progress}%`, background: current.accent }}
@@ -169,8 +169,8 @@ export function OnboardingTour({ onClose }: { onClose: () => void }) {
 
           {/* Content */}
           <div className="px-8 pb-4 text-center">
-            <h2 className="text-xl font-bold text-gray-900 mb-2">{current.title}</h2>
-            <p className="text-sm text-gray-500 leading-relaxed">{current.description}</p>
+            <h2 className="text-xl font-bold text-card-foreground mb-2">{current.title}</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">{current.description}</p>
           </div>
 
           {/* Step dots */}
