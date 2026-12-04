@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { startClientDiagnostics } from "./lib/clientDiagnostics";
 import "./index.css";
+import "./theme.css";
 import "./telegram-viewport.css";
 import { setupTelegramViewport, type TelegramViewport } from './lib/telegramViewport';
 
