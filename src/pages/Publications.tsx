@@ -33,10 +33,10 @@ export default function Publications() {
   if (params.get('view') === 'legacy') return <><Link className="pub-legacy-link" to="/calendar">← Публикации</Link><Calendar /></>;
   if (isLoading) return <div className="p-6 text-sm">Загружаем календарь…</div>;
   if (!user) return <div className="p-6 max-w-sm mx-auto"><h1 className="text-lg font-semibold">Календарь публикаций</h1><p className="text-sm my-3">Войдите через Telegram, чтобы открыть свои тексты.</p><Link className="text-primary underline" to="/login?returnTo=%2Fcalendar">Войти через Telegram</Link></div>;
-  return <Workspace key={user.id} userId={user.id} />;
+  return <Workspace key={user.id} userId={user.id} showAnalytics={Boolean(user.isAdmin)} />;
 }
 
-function Workspace({ userId }: { userId: string }) {
+function Workspace({ userId, showAnalytics }: { userId: string; showAnalytics: boolean }) {
   const [entryParams, setEntryParams] = useSearchParams();
   const store = usePublications(userId);
   const editorial=useEditorial();
@@ -164,7 +164,7 @@ function Workspace({ userId }: { userId: string }) {
         <div className="pub-heading"><div className="flex items-center gap-2"><AppBackButton onBack={view.screen !== 'month' ? () => navigate({ screen: view.screen === 'publication' ? 'day' : 'month' }) : undefined}/><div><h1>Календарь</h1>{store.status !== 'saved' && <span className="pub-save" role="status">{savedLabel}</span>}</div></div>
           <div className="pub-tools"><button className="pub-primary" aria-label="Новая публикация" onClick={() => { setError(''); setDialog('add'); }} disabled={!store.ready || store.approving}><Plus /></button></div>
         </div>
-        <div className="pub-tabs"><span aria-current="page">Публикации</span><Link to="/calendar?view=legacy">Общий календарь</Link></div>
+        <div className="pub-tabs"><span aria-current="page">Публикации</span><Link to="/calendar?view=legacy">Общий календарь</Link>{showAnalytics && <Link to="/analytics">Аналитика</Link>}</div>
       </header>
       <main className="pub-main" aria-busy={store.approving}><fieldset className="pub-edit-lock" disabled={store.approving}>
         {store.message && <div className="pub-warning" role="alert">{store.message}<div>{store.status === 'conflict' ? <><button onClick={() => download(store.data)}>Скачать мои правки</button><button onClick={() => setDialog('server')}>Загрузить с сервера</button></> : <button onClick={() => void store.retry()}>Повторить</button>}</div></div>}

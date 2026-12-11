@@ -17,6 +17,7 @@ import ContextPage from "./pages/ContextPage.tsx";
 import Products from "./pages/Products.tsx";
 import FunnelMapPage from "./pages/FunnelMapPage.tsx";
 import Publications from "./pages/Publications.tsx";
+import SocialInsights from "./pages/SocialInsights.tsx";
 import Welcome from "./pages/Welcome.tsx";
 import Home from "./pages/Home.tsx";
 import { EditorialProvider } from "./lib/editorialContext";
@@ -75,6 +76,7 @@ function AppRoutes() {
         <Route path="/products" element={<Products />} />
         <Route path="/map" element={<FunnelMapPage />} />
         <Route path="/calendar" element={<Publications />} />
+        <Route path="/analytics" element={<SocialInsights />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/dashboard" element={<UserDashboard />} />
         <Route path="/profile/agents" element={<Agents />} />

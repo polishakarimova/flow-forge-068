@@ -1,0 +1,68 @@
+import { readFile, stat } from 'node:fs/promises';
+
+const kinds = new Set(['reel', 'carousel', 'post', 'story', 'thread', 'reply']);
+const platforms = new Set(['instagram', 'threads']);
+const names = ['views', 'reach', 'comments', 'likes', 'shares', 'saves', 'avgWatchSeconds',
+  'skipRate', 'follows', 'profileVisits', 'linkClicks', 'quotes', 'reposts'];
+
+function safeUrl(value, platform) {
+  try {
+    const url = new URL(value);
+    const hosts = platform === 'instagram'
+      ? ['instagram.com', 'www.instagram.com']
+      : ['threads.com', 'www.threads.com', 'threads.net', 'www.threads.net'];
+    return url.protocol === 'https:' && hosts.includes(url.hostname) && !url.username && !url.password
+      ? url.origin + url.pathname : null;
+  } catch {
+    return null;
+  }
+}
+
+function number(value) {
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+export function normalizeSocialInsights(data) {
+  if (!data || !Number.isFinite(Date.parse(data.collectedAt)) ||
+      !Array.isArray(data.accounts) || !Array.isArray(data.posts)) {
+    throw new Error('invalid_social_insights');
+  }
+  return {
+    collectedAt: data.collectedAt,
+    accounts: data.accounts.filter(account => account && platforms.has(account.platform)).map(account => ({
+      platform: account.platform,
+      account: String(account.account || '').slice(0, 60),
+      followers: number(account.followers),
+    })),
+    posts: data.posts.filter(post => post && platforms.has(post.platform) && kinds.has(post.kind)
+      && typeof post.id === 'string' && Number.isFinite(Date.parse(post.publishedAt))).map(post => ({
+      id: post.id,
+      platform: post.platform,
+      kind: post.kind,
+      title: String(post.title || '').slice(0, 180),
+      url: safeUrl(post.url, post.platform),
+      publishedAt: post.publishedAt,
+      funnelId: typeof post.funnelId === 'string' ? post.funnelId : null,
+      metrics: Object.fromEntries(names.map(key => [key, number(post.metrics?.[key])])),
+    })),
+  };
+}
+
+export async function socialInsightsApi(req, res, { requireUser, send, env = process.env }) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
+  const user = await requireUser(req, res);
+  if (!user) return;
+  if (!env.SOCIAL_INSIGHTS_OWNER_TELEGRAM_ID ||
+      String(user.telegramId || '') !== env.SOCIAL_INSIGHTS_OWNER_TELEGRAM_ID) {
+    return send(res, 403, { error: 'forbidden' });
+  }
+  try {
+    const path = env.SOCIAL_INSIGHTS_SNAPSHOT_PATH;
+    if (!path || (await stat(path)).size > 2_000_000) throw new Error('snapshot_unavailable');
+    const data = normalizeSocialInsights(JSON.parse(await readFile(path, 'utf8')));
+    return send(res, 200, data);
+  } catch {
+    return send(res, 503, { error: 'social_insights_unavailable' });
+  }
+}

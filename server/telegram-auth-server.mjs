@@ -12,6 +12,7 @@ import { ensureThreadsSchema, beginThreadsConnect, finishThreadsConnect, threads
 import { ensureRemoteSchema, handleRemoteRequest, remoteStatus } from './threads-remote.mjs';
 import { approvePublicationDay } from './publications-approval.mjs';
 import { contentWorkspaceApi } from './content-workspace-api.mjs';
+import { socialInsightsApi } from './social-insights.mjs';
 import { updateWorkspace } from './content-workspace.mjs';
 import { agentApi, ensureAgentSchema } from './agent-api.mjs';
 import {assertProductionConfig,requestProtection,readJsonBody,telegramAuthDateValid} from './request-security.mjs';
@@ -700,6 +701,7 @@ async function api(req, res, url) {
     return send(res, 200, { users: overview.users, totals: overview.totals });
   }
 
+  if (path === '/api/social-insights') return socialInsightsApi(req,res,{requireUser,send});
   if (path === '/api/content-workspace') {
     const user = await requireUser(req, res);
     if (!user) return;

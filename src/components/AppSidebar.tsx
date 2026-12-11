@@ -4,6 +4,7 @@ import {
   Package,
   Map,
   CalendarDays,
+  ChartNoAxesColumn,
   User,
   ShieldCheck,
   Brain,
@@ -29,6 +30,7 @@ const navItems = [
   { title: "Главная", url: "/home", icon: House },
   { title: "Контент", url: "/content", icon: FileText },
   { title: "Календарь", url: "/calendar", icon: CalendarDays },
+  { title: "Аналитика", url: "/analytics", icon: ChartNoAxesColumn },
   { title: "Продукты", url: "/products", icon: Package },
   { title: "Воронки", url: "/dashboard", icon: GitBranch },
   { title: "Карта", url: "/map", icon: Map },
@@ -62,7 +64,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.filter(item => item.url !== '/admin' || user?.isAdmin).map((item) => {
+              {navItems.filter(item => !['/admin', '/analytics'].includes(item.url) || user?.isAdmin).map((item) => {
                 const active = location.pathname === item.url || item.url === '/profile' && location.pathname.startsWith('/profile/');
                 return (
                   <SidebarMenuItem key={item.title}>
