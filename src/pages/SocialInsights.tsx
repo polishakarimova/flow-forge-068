@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/lib/authContext';
 
 const labels = { instagram: 'Instagram', threads: 'Threads' };
 const kinds = { reel: 'Reels', carousel: 'Карусель', story: 'Сторис', post: 'Пост', thread: 'Ветка', reply: 'Ответ в чужой ветке' };
@@ -27,6 +28,7 @@ const timestamp = (value: string) => new Date(value).toLocaleString('ru', { time
 const show = (value: number | null | undefined) => value == null ? 'н/д' : format.format(value);
 
 export default function SocialInsights() {
+  const { user } = useAuth();
   const [platform, setPlatform] = useState<Platform>('instagram');
   const [kind, setKind] = useState('');
   const [from, setFrom] = useState('');
@@ -34,9 +36,10 @@ export default function SocialInsights() {
   const [funnel, setFunnel] = useState('');
   const [sort, setSort] = useState<'date' | Metric>('date');
   const result = useQuery({
-    queryKey: ['social-insights'],
+    queryKey: ['social-insights', user?.id],
+    enabled: Boolean(user?.id),
     queryFn: async ({ signal }): Promise<Snapshot> => {
-      const response = await fetch('/api/social-insights', { credentials: 'same-origin', signal });
+      const response = await fetch('/api/social-insights', { credentials: 'same-origin', headers: { 'x-karta-account': user?.id ?? '' }, signal });
       if (!response.ok) throw new Error(response.status === 403
         ? 'Аналитика доступна владельцу подключённых аккаунтов.'
         : 'Не удалось загрузить статистику.');
