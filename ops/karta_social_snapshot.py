@@ -78,7 +78,8 @@ def instagram(env, now, start):
 
     active = recent(fetch, account + '/stories', now - timedelta(days=1), now,
                     fields='id,timestamp,permalink')
-    stories = recorded_instagram_stories(start, now) | active
+    stories = recorded_instagram_stories(start, now)
+    stories.update((key, stories.get(key, {}) | row) for key, row in active.items())
     pending.extend((row, 'story') for row in stories.values())
 
     def collect(pair):
@@ -95,7 +96,12 @@ def instagram(env, now, start):
         for key, api_key in (('comments', 'comments_count'), ('likes', 'like_count')):
             if base.get(key) is None and type(row.get(api_key)) is int:
                 base[key] = row[api_key]
-        return item(row, 'instagram', kind, base | additional)
+        archived = row.get('metrics', {})
+        merged = base | additional
+        for name, value in archived.items():
+            if merged.get(name) is None:
+                merged[name] = value
+        return item(row, 'instagram', kind, merged)
 
     with ThreadPoolExecutor(max_workers=5) as executor:
         posts = list(executor.map(collect, pending))
