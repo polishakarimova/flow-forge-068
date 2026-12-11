@@ -18,12 +18,13 @@ type Platform = keyof typeof labels;
 type Metric = keyof typeof stats;
 type Post = {
   id: string; platform: Platform; kind: keyof typeof kinds; title: string; url: string | null;
-  publishedAt: string; funnelId: string | null; metrics: Record<Metric, number | null>;
+  publishedAt: string; reportingDate: string | null; funnelId: string | null; metrics: Record<Metric, number | null>;
 };
 type Snapshot = { collectedAt: string; accounts: { platform: Platform; account: string; followers: number | null }[]; posts: Post[] };
 
 const format = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
 const day = (value: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kaliningrad' }).format(new Date(value));
+const accountingDay = (post: Post) => post.reportingDate ?? day(post.publishedAt);
 const timestamp = (value: string) => new Date(value).toLocaleString('ru', { timeZone: 'Europe/Kaliningrad', dateStyle: 'short', timeStyle: 'short' });
 const show = (value: number | null | undefined) => value == null ? 'н/д' : format.format(value);
 
@@ -51,11 +52,11 @@ export default function SocialInsights() {
   const platformPosts = (result.data?.posts ?? []).filter(post => post.platform === platform);
   const funnels = Array.from(new Set(platformPosts.flatMap(post => post.funnelId ? [post.funnelId] : [])));
   const rows = platformPosts.filter(post => {
-    const date = day(post.publishedAt);
+    const date = accountingDay(post);
     return (!kind || post.kind === kind) && (!from || date >= from) && (!to || date <= to) &&
       (!funnel || (funnel === 'unlinked' ? !post.funnelId : post.funnelId === funnel));
   }).sort((a, b) => {
-    if (sort === 'date') return Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
+    if (sort === 'date') return accountingDay(b).localeCompare(accountingDay(a)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt);
     return (b.metrics[sort] ?? -1) - (a.metrics[sort] ?? -1);
   });
   const sum = (metric: Metric) => {
@@ -106,6 +107,7 @@ export default function SocialInsights() {
         {rows.map(post => <details key={post.platform + post.id} className="rounded-lg border bg-card px-3 py-2">
           <summary className="cursor-pointer text-sm marker:text-primary sm:px-1">
             <span className="ml-1 font-medium">{kinds[post.kind]}</span><span className="ml-2 text-xs text-muted-foreground">{timestamp(post.publishedAt)}</span>
+            {post.reportingDate && post.reportingDate !== day(post.publishedAt) && <span className="ml-2 text-xs text-muted-foreground">В отчёте за {post.reportingDate.split('-').reverse().join('.')}</span>}
             <p className="ml-4 mt-1 line-clamp-2 break-words">{post.title || 'Публикация без подписи'}</p>
             <p className="ml-4 mt-1 text-xs text-muted-foreground">Просмотры {show(post.metrics.views)} · Охват {show(post.metrics.reach)} · Комментарии / ответы {show(post.metrics.comments)}</p>
           </summary>

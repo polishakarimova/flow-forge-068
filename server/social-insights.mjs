@@ -22,6 +22,14 @@ function number(value) {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+function reportDate(post) {
+  const value = post.reportingDate;
+  if (post.platform !== 'threads' || post.kind !== 'thread' ||
+      typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const stamp = Date.parse(value);
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value ? value : null;
+}
+
 export function normalizeSocialInsights(data) {
   if (!data || !Number.isFinite(Date.parse(data.collectedAt)) ||
       !Array.isArray(data.accounts) || !Array.isArray(data.posts)) {
@@ -42,6 +50,7 @@ export function normalizeSocialInsights(data) {
       title: String(post.title || '').slice(0, 180),
       url: safeUrl(post.url, post.platform),
       publishedAt: post.publishedAt,
+      reportingDate: reportDate(post),
       funnelId: typeof post.funnelId === 'string' ? post.funnelId : null,
       metrics: Object.fromEntries(names.map(key => [key, number(post.metrics?.[key])])),
     })),

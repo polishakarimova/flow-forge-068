@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 from pathlib import Path
 import sys
+import json
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, '/usr/local/lib/polina-agent-maintenance/agent-maintainer')
@@ -150,6 +151,12 @@ def collect():
         th = executor.submit(threads, env, start, now)
         ig_account, ig_posts = ig.result()
         th_account, th_posts = th.result()
+    registry = STATE.with_name('threads-report-dates.json')
+    dates = json.loads(registry.read_text()) if registry.exists() else {}
+    for post in th_posts:
+        report_day = dates.get(post['id'])
+        if report_day and post['kind'] == 'thread':
+            post['reportingDate'] = report_day
     return dict(collectedAt=now.isoformat(), accounts=[ig_account, th_account],
                 posts=sorted(ig_posts + th_posts, key=lambda x: datetime.fromisoformat(x['publishedAt']), reverse=True))
 
