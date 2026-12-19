@@ -1,3 +1,5 @@
+import { enqueueLinaPublication } from './lina-publish.mjs';
+import { deliveryError } from './publication-delivery.mjs';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const hash = part => createHash('sha256').update(`${part.text}\0${part.scheduledAt}`).digest('hex');
@@ -16,6 +18,10 @@ export async function ensureRemoteSchema(pool) {
     create table if not exists cm_threads_workers (
       user_id text primary key, username text not null, threads_user_id text not null,
       healthy boolean not null default false, last_seen timestamptz not null default now()
+    );
+    create table if not exists cm_lina_publish_requests (
+      user_id text not null, request_key text not null, request_hash text not null,
+      result jsonb not null, primary key(user_id, request_key)
     );
     alter table cm_threads_queue add column if not exists dispatch_id text;
     alter table cm_threads_queue add column if not exists remote_url text;
@@ -113,6 +119,26 @@ export async function recordRemoteResult(pool, userId, input) {
 }
 
 export async function handleRemoteRequest({ req, res, path, pool, body, send, env }) {
+  if (path === '/api/internal/threads/lina-publish') {
+    const userId = env.THREADS_WORKER_USER_ID;
+    if (!userId || env.LINA_PUBLISH_SECRET === env.THREADS_WORKER_SECRET ||
+        !remoteAuthorized(req.headers.authorization, env.LINA_PUBLISH_SECRET)) {
+      return send(res, 401, { error: 'unauthorized' });
+    }
+    if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
+    try {
+      const result = await enqueueLinaPublication(pool, userId, await body(req), async client => {
+        const worker = await remoteStatus(client, userId);
+        if (env.THREADS_REMOTE_ENABLED !== '1' || !worker.connected || worker.username !== env.THREADS_WORKER_USERNAME) {
+          throw deliveryError('Издатель Threads сейчас недоступен. Пост пока не в очереди.', 503);
+        }
+      });
+      return send(res, 200, result);
+    } catch (error) {
+      if (error.status) return send(res, error.status, { message: error.message });
+      throw error;
+    }
+  }
   if (!remoteAuthorized(req.headers.authorization, env.THREADS_WORKER_SECRET) || !env.THREADS_WORKER_USER_ID) return send(res, 401, { error: 'unauthorized' });
   const userId = env.THREADS_WORKER_USER_ID;
   if (path === '/api/internal/threads/health' && req.method === 'GET') {

@@ -786,7 +786,7 @@ const setupTelegramBot = createTelegramSetup(async () => {
 
 let telegramPollingStarted = false;
 if(process.env.KARTA_SCHEMA_MODE==='runtime'){
-  const {rows}=await pgPool.query("select to_regclass(name) as present from unnest($1::text[]) as name",[['cm_admin_notices','cm_user_state','cm_auth_sessions','cm_agent_connections','cm_agent_actions','cm_threads_queue','telegram_accounts','cm_referral_accounts','cm_referral_entries','cm_like_transactions','cm_legal_state','cm_legal_events']]);
+  const {rows}=await pgPool.query("select to_regclass(name) as present from unnest($1::text[]) as name",[['cm_admin_notices','cm_user_state','cm_auth_sessions','cm_agent_connections','cm_agent_actions','cm_threads_queue','cm_lina_publish_requests','telegram_accounts','cm_referral_accounts','cm_referral_entries','cm_like_transactions','cm_legal_state','cm_legal_events']]);
   if(rows.some(row=>!row.present))throw Error('database_migration_required');
 }else{
   await ensureBaseSchema(pgPool);await ensureThreadsSchema(pgPool);await ensureRemoteSchema(pgPool);await ensureAgentSchema(pgPool);await ensureSessionSchema(pgPool);await ensureReferralSchema(pgPool);await ensureLegalSchema(pgPool);await ensureNoticeSchema(pgPool);
