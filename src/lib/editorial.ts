@@ -5,6 +5,7 @@ import type { PublicationState } from './publications';
 export type StoryBlock = { id: string; label: string; text: string; visual: string; motion: string };
 export type Asset = {id:string;label:string;url:string;kind:'video'|'carousel'|'folder'|'other';downloadUrl?:string};
 export type Material = ContentItemData & {
+  publicPath?:{keyword?:string;bot?:string;label?:string;action?:string};
   blocks?: StoryBlock[]; visual?: string; motion?: string; resources?: string; cta?: string;
   productId?: number; funnelId?: string; funnelRole?: 'entry' | 'support' | 'delivery';
   revision?: number; scriptApproval?: 'draft' | 'approved'; approvedRevision?: number; adaptedFromId?: number;

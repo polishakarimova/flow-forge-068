@@ -57,7 +57,7 @@ function ContentWorkspace(){
  async function act(type:string,input:unknown){setError('');try{return await command(type,input);}catch(e){setError((e as Error).message);return null;}}
  const matches=(title:string)=>title.toLowerCase().includes(query.toLowerCase());
  const eligible=topics.filter(t=>(!tag||t.tags?.includes(tag))&&(!theme||String(t.id)===theme)&&(matches(t.title+' '+t.thesisPlan)||t.contentItems.some(m=>matches(m.title+' '+m.body))));
- const filteredIdeas=eligible.filter(t=>Boolean(t.archived)===archive&&((platform==='all'&&effectiveFormat==='all')||t.formatIds?.some(matchesFormat)||t.contentItems.some(m=>matchesFormat(m.platformId)))&&(used==='all'||(used==='used'?t.contentItems.length>0:t.contentItems.length===0)));
+ const filteredIdeas=eligible.filter(t=>t.source!=='social-history'&&Boolean(t.archived)===archive&&((platform==='all'&&effectiveFormat==='all')||t.formatIds?.some(matchesFormat)||t.contentItems.some(m=>matchesFormat(m.platformId)))&&(used==='all'||(used==='used'?t.contentItems.length>0:t.contentItems.length===0)));
  const inSlot=new Set(slots.flatMap(s=>s.variantIds));
  const filteredMaterials=eligible.flatMap(t=>t.contentItems).filter(m=>matchesFormat(m.platformId));
  const weeklySlots=slots.filter(s=>s.date>=week&&s.date<=weekEnd&&s.variantIds.some(id=>filteredMaterials.some(m=>m.id===id)));

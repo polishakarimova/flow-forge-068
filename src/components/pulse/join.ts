@@ -23,7 +23,7 @@ export function report(data:Workspace,today:string,name:string,social?:any):Puls
   const card=match.length===1&&match[0].format===format?match[0]:undefined
   if(card)linked.add(card.id)
   const metrics={...card?.metrics,...Object.fromEntries(Object.entries(p.metrics||{}).filter(([,v])=>typeof v==='number'&&Number.isFinite(v)&&v>=0))}
-  rows.push({id:'net:'+url,url,conflict:!!match.length&&!card,material:card?.id,title:p.title||card?.title||'Без подписи',format,date:p.reportingDate||new Date(Date.parse(p.publishedAt)+7200000).toISOString().slice(0,10),metrics,product:card?.product,funnel:card?.funnel})
+  rows.push({id:'net:'+url,url,delta:!p.stale&&p.prior&&p.metrics?.views!=null?p.metrics.views-p.prior[1]:undefined,conflict:!!match.length&&!card,material:card?.id,title:p.title||card?.title||'Без подписи',format,date:p.reportingDate||new Date(Date.parse(p.publishedAt)+7200000).toISOString().slice(0,10),metrics,product:card?.product,funnel:card?.funnel})
  }
  for(const m of posts){
   if(linked.has(m.id))continue
@@ -50,5 +50,5 @@ export function report(data:Workspace,today:string,name:string,social?:any):Puls
   }
  }
  const statsAt=Date.parse(social?.collectedAt)||undefined
- return {name,today,posts,plan:publications.items||[],products,funnels,rows,statsAt,statsOld:!!statsAt&&Date.now()-statsAt>7200000,unlinked:new Set(events.filter(e=>e.order&&!posts.some(m=>m.id===e.id)).map(e=>e.order)).size}
+ return {history:social?.history,name,today,posts,plan:publications.items||[],products,funnels,rows,statsAt,statsOld:!!statsAt&&Date.now()-statsAt>7200000,unlinked:new Set(events.filter(e=>e.order&&!posts.some(m=>m.id===e.id)).map(e=>e.order)).size}
 }

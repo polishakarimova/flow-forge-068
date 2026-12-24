@@ -1,3 +1,5 @@
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
+vi.mock('@/lib/editorialContext',()=>({useEditorial:()=>({data:null})}))
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -19,7 +21,8 @@ vi.mock("@/components/products/EditProductModal", () => ({
 afterEach(cleanup);
 
 it("opens the product on a second tap and cancels its follow-up click into the editor", () => {
-  render(<MemoryRouter><FunnelMapPage /></MemoryRouter>);
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><FunnelMapPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('button',{name:'Все идеи и схемы'}));
   const label = screen.getByText("План");
   const touch = { touches: [{ clientX: 10, clientY: 20 }] };
   fireEvent.touchStart(label, touch);

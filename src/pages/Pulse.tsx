@@ -1,3 +1,4 @@
+import {NextIdea} from '@/components/pulse/NextIdea'
 import React,{useCallback,useEffect,useState} from 'react'
 import {useAuth} from '@/lib/authContext'
 import {useEditorial} from '@/lib/editorialContext'
@@ -16,14 +17,15 @@ export default function Pulse(){
    if(!reply.ok)throw Error()
    const s=await reply.json()
    if(!Array.isArray(s.posts))throw Error()
-   setSocial(s);setIssue('')
+   setSocial({...s,owner:user.id});setIssue('')
   }catch{setSocial(undefined);setIssue('Нет свежей выгрузки соцсетей. Показаны данные карточек Карты.')}
  },[user?.id,user?.isAdmin])
  useEffect(()=>{void load();const t=setInterval(load,3600000);return()=>clearInterval(t)},[load])
  if(!data)return <p className="p-5">{error||'Загружаю Карту…'}</p>
- const draft=social?.review
- const today=todayKey(),d=report(data,today,user?.name?.trim()?.split(' ')[0]||'друг',social)
- d.ideas=data.main.topics?.filter(t=>!t.archived).map(t=>({id:t.id,title:t.title}))
+ const scoped=social?.owner===user?.id?social:undefined
+ const draft=scoped?.review
+ const today=todayKey(),d=report(data,today,user?.name?.trim()?.split(' ')[0]||'друг',scoped)
+ d.ideas=data.main.topics?.filter(t=>!t.archived&&t.source!=='social-history').map(t=>({id:t.id,title:t.title}))
  if(draft){
   d.day={...draft,issues:[...(draft.issues||[]),...(draft.date!==today?['Последний готовый выпуск за '+draft.date]:[])]}
   d.news=draft.news||[]
@@ -56,5 +58,5 @@ export default function Pulse(){
   }
  }
  if(!d.posts.length&&!d.products.length&&!d.rows.length&&!d.funnels.length)return <header className="px-6 pt-6 max-w-3xl mx-auto"><h1 className="text-2xl font-semibold">{d.name}, привет</h1><p className="py-2">Здесь появятся результаты твоих публикаций. Начни с продукта или идеи.</p><a className="text-primary" href="/products?action=new-product">Создать продукт ↗</a></header>
- return <>{(error||issue)&&<p className="px-5 pt-3 text-sm" role="status">{error||issue}</p>}<PulseBoard data={d} openCard={id=>cards.open({material:id})} update={update}/></>
+ return <>{(error||issue)&&<p className="px-5 pt-3 text-sm" role="status">{error||issue}</p>}<PulseBoard data={d} planner={<NextIdea board={d}/>} openCard={id=>cards.open({material:id})} update={update}/></>
 }

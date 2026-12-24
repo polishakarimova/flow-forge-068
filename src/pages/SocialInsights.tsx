@@ -1,12 +1,13 @@
+import {HistoryPanel,type History} from '@/components/pulse/History'
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/authContext';
 
-const labels = { instagram: 'Instagram', threads: 'Threads' };
-const kinds = { reel: 'Reels', carousel: 'Карусель', story: 'Сторис', post: 'Пост', thread: 'Ветка', reply: 'Ответ в чужой ветке' };
-const stats = {
+const labels = { instagram: 'Instagram', threads: 'Threads',telegram:'Telegram' };
+const kinds = { tg_post:'Пост', reel: 'Reels', carousel: 'Карусель', story: 'Сторис', post: 'Пост', thread: 'Ветка', reply: 'Ответ в чужой ветке' };
+const stats = { reactions:'Реакции',matches:'Ответы с кодом',
   views: 'Просмотры', reach: 'Охват', comments: 'Комментарии / ответы',
   likes: 'Лайки', shares: 'Пересылки', saves: 'Сохранения',
   avgWatchSeconds: 'Средний просмотр, с', skipRate: 'Пропуски, %',
@@ -20,7 +21,7 @@ type Post = {
   id: string; platform: Platform; kind: keyof typeof kinds; title: string; url: string | null;
   publishedAt: string; reportingDate: string | null; funnelId: string | null; metrics: Record<Metric, number | null>;
 };
-type Snapshot = { collectedAt: string; accounts: { platform: Platform; account: string; followers: number | null }[]; posts: Post[] };
+type Snapshot = { history?:History; collectedAt: string; accounts: { platform: Platform; account: string; followers: number | null }[]; posts: Post[] };
 
 const format = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
 const day = (value: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kaliningrad' }).format(new Date(value));
@@ -30,7 +31,7 @@ const show = (value: number | null | undefined) => value == null ? 'н/д' : for
 
 export default function SocialInsights() {
   const { user } = useAuth();
-  const [platform, setPlatform] = useState<Platform>('instagram');
+  const [platform, setPlatform] = useState<Platform>((Object.keys(labels).find(k=>k===new URLSearchParams(location.search).get('network'))||'instagram') as Platform);
   const [kind, setKind] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -46,7 +47,7 @@ export default function SocialInsights() {
         : 'Не удалось загрузить статистику.');
       return response.json();
     },
-    retry: false,
+    retry: false,refetchInterval:900000,
   });
   const account = result.data?.accounts.find(item => item.platform === platform);
   const platformPosts = (result.data?.posts ?? []).filter(post => post.platform === platform);
@@ -65,7 +66,7 @@ export default function SocialInsights() {
   };
   const cards = [
     ['Публикации', show(rows.filter(post => post.kind !== 'reply').length)],
-    ['Просмотры материалов', sum('views')], ['Комментарии / ответы', sum('comments')],
+    ['Просмотры материалов', sum('views')], platform==='telegram'?['Реакции',sum('reactions')]:['Комментарии / ответы', sum('comments')],
     ['Подписчики аккаунта', show(account?.followers)],
   ];
   const filterStyle = 'w-full min-w-0 rounded-md border bg-background px-2 py-2 text-sm';
@@ -73,15 +74,17 @@ export default function SocialInsights() {
     <Link to="/calendar" className="text-sm text-primary hover:underline">← Календарь публикаций</Link>
     <header className="my-4 flex items-start justify-between gap-3">
       <div><h1 className="text-2xl font-semibold tracking-tight">Аналитика контента</h1>
-        {result.data && <p className="mt-1 text-sm text-muted-foreground">Данные API на {timestamp(result.data.collectedAt)} · Калининград</p>}</div>
+        {result.data && <p className="mt-1 text-sm text-muted-foreground">Последняя выгрузка на {timestamp(result.data.collectedAt)} · Калининград</p>}</div>
       <button type="button" aria-label="Обновить статистику" onClick={() => void result.refetch()}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border hover:bg-muted"
         disabled={result.isFetching}><RefreshCw className={result.isFetching ? 'size-4 animate-spin' : 'size-4'}/></button>
     </header>
     {result.isError && <p role="alert" className="rounded-lg border p-4 text-sm">{result.error.message}</p>}
     {result.isLoading && <p role="status" className="text-sm text-muted-foreground">Загружаем статистику…</p>}
+    {result.data?.history&&<HistoryPanel history={result.data.history}/>}
     {result.data && <>
-      <nav aria-label="Площадки" className="mb-4 flex gap-2">
+      <h2 className="mt-6 mb-3 font-semibold">Подробно по площадкам и форматам</h2><p className="text-sm mb-3">Отдельная выборка. Здесь также доступны ответы в чужих ветках, если они есть в выгрузке.</p>
+      <nav aria-label="Площадки" className="mb-4 flex flex-wrap gap-2">
         {(Object.keys(labels) as Platform[]).map(key => <button key={key} type="button" aria-pressed={platform === key}
           onClick={() => { setPlatform(key); setKind(''); setFunnel(''); setSort('date'); }}
           className={'rounded-lg border px-3 py-2 text-sm ' + (platform === key ? 'border-primary bg-primary/10 font-medium text-primary' : '')}>{labels[key]}</button>)}

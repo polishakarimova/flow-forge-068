@@ -1,3 +1,4 @@
+import {LivePaths} from '@/components/pulse/LivePaths'
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -604,6 +605,7 @@ function applyCustomPositions(nodes: MapNode[], saved: Record<string, { x: numbe
 }
 
 const FunnelMapPage = () => {
+  const [plans,setPlans]=useState(false)
   const { funnels, allContentItems, products, topics, updateContentItem, updateProduct, updateTopic, productTypes, addProductType, deleteProductType, formats, addFormat, deleteFormat, setFunnels } = useDataStore();
   const svgRef = useRef<SVGSVGElement>(null);
   const { user } = useAuth();
@@ -820,7 +822,13 @@ const FunnelMapPage = () => {
           <AppSidebar />
         </div>
 
-        <div className="flex-1 flex flex-col min-w-0" style={{ touchAction: "none" }}>
+        <div className="flex-1 min-w-0 flex flex-col">
+          <nav className="history-tools px-4 py-2" aria-label="Режим карты">
+            <AppBackButton/><button aria-pressed={!plans} onClick={()=>setPlans(false)}>Вышедшие публикации</button>
+            <button aria-pressed={plans} onClick={()=>setPlans(true)}>Все идеи и схемы</button>
+          </nav>
+          {!plans&&<LivePaths/>}
+        <div className="flex-1 flex flex-col min-w-0" style={{ touchAction: "none",display:plans?'flex':'none' }}>
           <header className="sticky top-0 z-50 surface-glass border-b border-border">
             <div className="w-full px-4 md:px-6">
               <div className="flex items-center justify-between h-[44px]">
@@ -938,6 +946,7 @@ const FunnelMapPage = () => {
           </svg>
         </div>
 
+        </div>
         <MobileNav />
       </div>
 

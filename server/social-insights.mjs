@@ -1,3 +1,4 @@
+import {publicHistory,normalLink} from './history-model.mjs'
 import {dirname,join} from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
 
@@ -70,7 +71,8 @@ export async function socialInsightsApi(req, res, { requireUser, send, env = pro
   try {
     const path = env.SOCIAL_INSIGHTS_SNAPSHOT_PATH;
     if (!path || (await stat(path)).size > 2_000_000) throw new Error('snapshot_unavailable');
-    const data = normalizeSocialInsights(JSON.parse(await readFile(path, 'utf8')));
+    const raw = JSON.parse(await readFile(path, 'utf8'));
+    const data = normalizeSocialInsights(raw);
     // The same owner check protects this optional preview. Never publish it under dist.
     try {
       const file=join(dirname(path),'.blog-home.json')
@@ -82,6 +84,14 @@ export async function socialInsightsApi(req, res, { requireUser, send, env = pro
         }
       }
     }catch{ /* A missing preview must not suppress the metrics. */ }
+    const history=publicHistory(raw)
+    if(history){
+      const previous=new Map(data.posts.map(p=>[normalLink(p.url),p]))
+      data.history=history
+      data.posts=[...history.posts.map(p=>({...p,funnelId:previous.get(p.url)?.funnelId??null})),...data.posts.filter(p=>p.kind==='reply')]
+      const tg=history.posts.find(p=>p.platform==='telegram')
+      if(tg)data.accounts.push({platform:'telegram',account:new URL(tg.url).pathname.split('/')[1],followers:Object.entries(history.followers||{}).sort().at(-1)?.[1]?.telegram??null})
+    }
     return send(res, 200, data);
   } catch {
     return send(res, 503, { error: 'social_insights_unavailable' });

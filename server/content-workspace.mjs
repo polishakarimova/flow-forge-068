@@ -195,6 +195,19 @@ export function applyEditorial(originalMain, originalPubs, command) {
       saved.push(next.id);
     }
     result = { ids: saved, links: saved.map(id => `/content?mode=ideas&idea=${id}`) };
+  } else if(type==='material.suggest'){
+    const topic=main.topics.find(t=>t.id===input.ideaId)
+    if(!topic||topic.archived||topic.source==='social-history'||!main.products.some(p=>p.id===input.productId&&p.status!=='archived'))fail('Проверьте идею и продукт.')
+    const body=text(input.body,1500).trim()
+    if(!body)fail('Добавьте начало публикации.')
+    const key=JSON.stringify([topic.id,input.productId,input.platformId,input.funnelId||'',body])
+    const existing=topic.contentItems.find(m=>m.suggestionKey===key)
+    if(existing)return {main,publications:pubs,result:{id:existing.id}}
+    const initial=applyEditorial(main,pubs,{type:'material.create',input:{ideaId:topic.id,title:topic.title,platformId:input.platformId}})
+    const id=initial.result.id
+    const updated=applyEditorial(initial.main,initial.publications,{type:'material.save',input:{id,revision:1,title:topic.title,body,productId:input.productId,funnelId:input.funnelId,cta:text(input.cta,500),status:'in_progress'}})
+    all(updated.main).find(m=>m.id===id).suggestionKey=key
+    return {...updated,result:{id}}
   } else if (type === 'material.create') {
     const topic = main.topics.find(t => t.id === input.ideaId);
     if (!topic) fail('Сначала сохраните идею.', 404);

@@ -91,13 +91,13 @@ export async function executeAgentTool(pool,agent,name,args) {
   if(tool.scope==='read') {
     const snapshot=await readWorkspace(pool,agent.user_id),main=snapshot.main,all=(main.topics||[]).flatMap(t=>t.contentItems||[]);
     const base={revisions:snapshot.revisions};
-    if(name==='karta_overview')return {...base,agent:publicConnection(agent),counts:{ideas:(main.topics||[]).length,posts:all.length,products:(main.products||[]).length,funnels:(main.funnels||[]).length,calendar:snapshot.publications.items.length},platforms:main.platforms||[],productTypes:main.productTypes||[],keywords:main.keywords||[]};
+    if(name==='karta_overview')return {...base,agent:publicConnection(agent),counts:{ideas:(main.topics||[]).filter(t=>t.source!=='social-history').length,posts:all.length,products:(main.products||[]).length,funnels:(main.funnels||[]).length,calendar:snapshot.publications.items.length},platforms:main.platforms||[],productTypes:main.productTypes||[],keywords:main.keywords||[]};
     if(name==='karta_get'){
       if(input.kind==='context'){if(!agent.scopes.includes('context'))fail('Полный контекст требует отдельного разрешения владельца.',403);const {rows}=await pool.query("select data from cm_user_state where user_id=$1 and key='context'",[agent.user_id]);return {...base,item:rows[0]?.data||null};}
       const lists={idea:main.topics||[],post:all,product:main.products||[],funnel:main.funnels||[]};
       const item=lists[input.kind].find(m=>m.id===input.id);if(!item)fail('Материал не найден.',404);return {...base,item};
     }
-    const lists={ideas:main.topics||[],posts:all,products:main.products||[],funnels:main.funnels||[],calendar:snapshot.publications.items,focus:Object.entries(main.editorial?.weeks||{}).map(([id,v])=>({id,...v}))};
+    const lists={ideas:(main.topics||[]).filter(t=>t.source!=='social-history'),posts:all,products:main.products||[],funnels:main.funnels||[],calendar:snapshot.publications.items,focus:Object.entries(main.editorial?.weeks||{}).map(([id,v])=>({id,...v}))};
     let items=lists[input.kind];
     if(input.query){const q=input.query.toLowerCase();items=items.filter(m=>[m.title,m.name,m.keyword,m.body,m.thesisPlan,m.description].filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));}
     if(input.date)items=items.filter(m=>(m.date||m.publishDate)===input.date);
