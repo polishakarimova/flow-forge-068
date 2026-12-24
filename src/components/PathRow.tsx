@@ -179,6 +179,7 @@ export function PathRow({ funnel, defaultExpanded = false, onToggleActive, onEdi
       {expanded && (
         <div className="animate-fade-in">
           <FunnelOverview funnel={funnel} />
+          {<a className="block px-3 py-3 text-sm text-primary" href={"/home?funnel="+encodeURIComponent(funnel.id)+"#results"}>Публикации, заявки и покупки по этой воронке ↗</a>}
           <details className="px-3 pb-3" open={!editorial.data}><summary className="text-xs text-muted-foreground cursor-pointer py-2">Карта связей</summary><FunnelMap funnel={funnel} /></details>
         </div>
       )}

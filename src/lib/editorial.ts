@@ -8,7 +8,7 @@ export type Material = ContentItemData & {
   blocks?: StoryBlock[]; visual?: string; motion?: string; resources?: string; cta?: string;
   productId?: number; funnelId?: string; funnelRole?: 'entry' | 'support' | 'delivery';
   revision?: number; scriptApproval?: 'draft' | 'approved'; approvedRevision?: number; adaptedFromId?: number;
-  assets?:Asset[]; replaceFunnelLinks?:boolean; metrics?:{reach?:number;responses?:number;leads?:number;sales?:number;publishedDate?:string;url?:string};
+  assets?:Asset[]; replaceFunnelLinks?:boolean; metrics?:{views?:number;shares?:number;saves?:number;reach?:number;responses?:number;leads?:number;sales?:number;publishedDate?:string;url?:string};
   history?: (Partial<Omit<Material,'history'>> & { title: string; body: string; savedAt: string; revision: number })[];
 };
 export type Idea = Omit<Topic,'contentItems'> & { contentItems: Material[]; revision?:number; archived?:boolean; tags?:string[]; formatIds?: string[]; source?: string; sourceKey?: string; createdDate?: string; productId?: number };
@@ -16,7 +16,7 @@ export type PlanSlot = { id:string; title:string; date:string; variantIds:number
 export type Focus = { goal:string; productId?:number; funnelId?:string; scope?:'week'|'day' };
 export type Editorial = { weeks: Record<string,Focus>; slots: PlanSlot[] };
 export type Workspace = {
-  main: { topics?: Idea[]; products?:Product[]; funnels?:Funnel[]; editorial?: Editorial };
+  main: { blogEvents?:{id:number;code:string;kind:string;order:string;amount:number;at:string;url?:string;product?:number;funnel?:string}[]; topics?: Idea[]; products?:Product[]; funnels?:Funnel[]; editorial?: Editorial };
   publications: PublicationState; revisions: {main:string;publications:string};
 };
 export const FORMATS = [

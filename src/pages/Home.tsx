@@ -1,3 +1,4 @@
+import Pulse from "./Pulse";
 import { Link } from 'react-router-dom';
 import { useCardNavigation } from '@/lib/editorialNavigation';
 import { useEditorial } from '@/lib/editorialContext';
@@ -16,7 +17,7 @@ function publicationLink(item: Publication) {
   return `/calendar?${new URLSearchParams({ date: item.date, item: item.id })}`;
 }
 
-export default function Home() {
+export default function Home(){
   const { user } = useAuth();
   return user ? <HomeWorkspace key={user.id} userId={user.id} name={user.name} /> : null;
 }
@@ -46,10 +47,12 @@ function HomeWorkspace({ userId, name }: { userId: string; name: string }) {
   const firstName = name.trim().split(/\s+/)[0];
   return <SidebarProvider><div className="min-h-screen flex w-full bg-background">
     <div className="hidden md:block"><AppSidebar /></div>
-    <main className="flex-1 min-w-0 pt-1 md:pt-6 px-4 pb-24 md:pb-8" data-home>
-      <div className="max-w-lg mx-auto">
+    <main className="min-w-0 flex-1 bg-[#faf9fc] pb-24" data-home>
+      <Pulse/>
+      <div id="plan" className="max-w-5xl mx-auto px-5 pb-6">
+      <div className="max-w-2xl mx-auto">
         <header className="flex items-center justify-between gap-3 mb-4">
-          <h1 className="kk-page-title min-w-0 text-xl font-semibold tracking-tight break-words">{firstName ? `${firstName}, привет` : 'Главная'}</h1>
+          <h2 className="font-semibold text-xl">Мой рабочий день</h2>
           <Link to="/profile" aria-label="Мой профиль" className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center"><UserRound size={22} /></Link>
         </header>
         {overview.status === 'ready' && resume && <Link to="/calendar" className="flex items-center gap-3 p-3 mb-4 rounded-2xl bg-primary/10 text-foreground" aria-label={`Продолжить: ${resume.title}`}>
@@ -81,6 +84,6 @@ function HomeWorkspace({ userId, name }: { userId: string; name: string }) {
         </section>
         <Link to={dayLink} className="mt-4 text-xs text-muted-foreground inline-flex min-h-11 items-center gap-2"><CalendarDays size={15} />Открыть план публикаций</Link>
       </div>
-    </main><MobileNav/>
+    </div></main><MobileNav/>
   </div></SidebarProvider>;
 }

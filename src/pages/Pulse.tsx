@@ -1,0 +1,45 @@
+import React,{useCallback,useEffect,useState} from 'react'
+import {useAuth} from '@/lib/authContext'
+import {useEditorial} from '@/lib/editorialContext'
+import {useCardNavigation} from '@/lib/editorialNavigation'
+import {todayKey,weekStart} from '@/lib/editorial'
+import PulseBoard from '@/components/pulse/PulseBoard'
+import {report,canon} from '@/components/pulse/join'
+
+export default function Pulse(){
+ const {data,error,refresh,command}=useEditorial(),{user}=useAuth(),cards=useCardNavigation()
+ const [social,setSocial]=useState<any>(),[issue,setIssue]=useState('')
+ const load=useCallback(async()=>{
+  if(!user?.isAdmin)return
+  try{
+   const reply=await fetch('/api/social-insights',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(14000)})
+   if(!reply.ok)throw Error()
+   const s=await reply.json()
+   if(!Array.isArray(s.posts))throw Error()
+   setSocial(s);setIssue('')
+  }catch{setSocial(undefined);setIssue('Нет свежей выгрузки соцсетей. Показаны данные карточек Карты.')}
+ },[user?.id,user?.isAdmin])
+ useEffect(()=>{void load();const t=setInterval(load,3600000);return()=>clearInterval(t)},[load])
+ if(!data)return <p className="p-5">{error||'Загружаю Карту…'}</p>
+ const today=todayKey(),d=report(data,today,user?.name?.trim()?.split(' ')[0]||'друг',social)
+ d.ideas=data.main.topics?.filter(t=>!t.archived).map(t=>({id:t.id,title:t.title}))
+ d.goal=data.main.editorial?.weeks?.[weekStart(today)]?.goal
+ async function update(cmd?:string,x?:any){
+  if(!cmd){await Promise.all([load(),refresh()]);return}
+  const r=d.rows.find(r=>r.id===x.source)
+  if(cmd==='import'&&r?.url&&canon(r.url)&&!r.conflict&&!r.material){
+   await command('material.importPublished',{ideaId:x.idea,title:x.title,url:canon(r.url),platformId:r.format,publishedDate:r.date})
+   return
+  }
+  const m=data!.main.topics?.flatMap(t=>t.contentItems).find(m=>m.id===(cmd==='connect'?x.card:r?.material))
+  if(!m||!r)throw Error('Выбери публикацию в Карте.')
+  if(cmd==='connect'){
+   if(m.platformId!==r.format||!canon(r.url)||r.material||m.metrics?.url||r.conflict)throw Error('Сверь формат и ссылку в карточке.')
+   await command('material.metrics',{id:m.id,revision:m.revision||1,metrics:{...m.metrics,url:r.url,publishedDate:r.date||m.metrics?.publishedDate}})
+  }else if(cmd==='outcome'){
+   await command('material.outcome',{id:m.id,revision:m.revision||1,kind:x.kind,order:x.order,amount:x.amount,code:x.id,funnel:x.funnel,product:x.product})
+  }
+ }
+ if(!d.posts.length&&!d.products.length&&!d.rows.length&&!d.funnels.length)return <header className="px-6 pt-6 max-w-3xl mx-auto"><h1 className="text-2xl font-semibold">{d.name}, привет</h1><p className="py-2">Здесь появятся результаты твоих публикаций. Начни с продукта или идеи.</p><a className="text-primary" href="/products?action=new-product">Создать продукт ↗</a></header>
+ return <>{(error||issue)&&<p className="px-5 pt-3 text-sm" role="status">{error||issue}</p>}<PulseBoard data={d} openCard={id=>cards.open({material:id})} update={update}/></>
+}

@@ -201,7 +201,7 @@ const Products = () => {
                   </div>
                   <div className="flex flex-col gap-0.5 mb-0.5">
                     {g.items.map((p) => (
-                      <ProductCard key={p.id} product={p} onOpen={openProduct} productTypes={productTypes} />
+                      <div key={p.id} className="flex items-center gap-1"><div className="flex-1 min-w-0"><ProductCard product={p} onOpen={openProduct} productTypes={productTypes} /></div>{<a className="text-xs text-primary py-3" href={"/home?product="+p.id+"#results"}>Итоги ↗</a>}</div>
                     ))}
                   </div>
                 </div>

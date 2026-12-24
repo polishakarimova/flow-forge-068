@@ -38,7 +38,7 @@ function url(value) {
  try{const u=new URL(v);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw 0;return u.href;}catch{fail('Укажите полную ссылку https:// или http://.');}
 }
 function metrics(value={}) {
- const out={};for(const k of ['reach','responses','leads','sales']){const v=value[k];if(v!==undefined&&v!==''){if(!Number.isSafeInteger(v)||v<0)fail('Результаты должны быть целыми неотрицательными числами.');out[k]=v;}}
+ const out={};for(const k of ['views','shares','saves','reach','responses','leads','sales']){const v=value[k];if(v!==undefined&&v!==''){if(!Number.isSafeInteger(v)||v<0)fail('Результаты должны быть целыми неотрицательными числами.');out[k]=v;}}
  if(value.publishedDate&&!validDate(value.publishedDate))fail('Проверьте дату выхода.');return {...out,publishedDate:value.publishedDate||'',url:url(value.url)};
 }
 function assets(value) {
@@ -268,10 +268,51 @@ export function applyEditorial(originalMain, originalPubs, command) {
     delete copy.approvedRevision;delete copy.metrics;delete copy.sourceKey;checkLinks(main,copy);if(copy.assets)copy.assets=assets(copy.assets);
     copy.blocks=copy.blocks?.map(block);copy.body=copy.blocks?.length?copy.blocks.map(b=>b.text).join('\n\n'):text(copy.body);
     topic.contentItems.push(copy);result={id:copy.id};
+  } else if(type==='material.importPublished') {
+    const topic=main.topics.find(t=>t.id===input.ideaId&&!t.archived)
+    const title=text(input.title,500).trim(),publishedDate=input.publishedDate
+    if(!topic||!title||!validDate(publishedDate))fail('Выберите идею, название и дату выхода.')
+    const link=url(input.url)
+    if(!link||!/^https:\/\/(instagram\.com\/(reel|p|tv)\/[\w-]+|instagram\.com\/stories\/[\w.]+\/\d+|threads\.com\/@[\w.]+\/post\/[\w-]+)$/.test(link.replace(/\/$/,'')))fail('Проверьте ссылку на публикацию.')
+    if(!['threads','reels','stories','ig_post','carousel'].includes(input.platformId))fail('Проверьте формат.')
+    if(all(main).some(m=>m.metrics?.url&&canonical(m.metrics.url)===canonical(link)))fail('Такая публикация уже есть. Откройте её карточку.')
+    const id=numericId(main)
+    topic.contentItems.push({id,title,body:'',platformId:input.platformId,createdDate:dateNow(),publishDate:publishedDate,status:'published',revision:1,metrics:{publishedDate,url:link}})
+    topic.formatIds=[...new Set([...(topic.formatIds||[]),input.platformId])]
+    result={id}
+  } else if(type==='material.outcome') {
+    const material=all(main).find(m=>m.id===input.id)
+    if(!material)fail('Сначала выберите карточку из Карты.',404)
+    checkRevision(material,input)
+    const {kind,code,order='',amount=0}=input
+    const product=input.product??null,funnel=input.funnel??null
+    if((product!=null||funnel!=null)&&kind!=='order')fail('Укажите путь при создании заказа.')
+    if(product!=null&&!main.products.some(p=>p.id===product))fail('Продукт не найден.')
+    if(funnel!=null&&!main.funnels.some(f=>f.id===funnel&&(material.funnelId===f.id||f.contentItemIds?.includes(material.id))))fail('Воронка не связана с публикацией.')
+    const valid=x=>typeof x==='string'&&/^[а-яёa-z0-9._-]{1,70}$/i.test(x)
+    const financial=['paid','refund'].includes(kind)
+    if(!valid(code)||!['contact','intent','order','paid','refund','delivered'].includes(kind))fail('Проверьте тип и код события.')
+    if(!Number.isSafeInteger(amount)||amount<0||amount>1e11||financial!==(amount>0))fail('Сумма нужна только для оплаты или возврата.')
+    if(['contact','intent'].includes(kind)?order!=='':!valid(order))fail('Для операции нужен номер заказа. Для обращения и заявки оставьте поле пустым.')
+    const entries=(main.blogEvents??=[]),prior=entries.find(v=>v.code===code)
+    if(prior){
+      if((prior.product??null)!==product||(prior.funnel??null)!==funnel||prior.id!==input.id||prior.order!==order||prior.kind!==kind||prior.amount!==amount)fail('Этот код уже использован.')
+      result={duplicate:true}
+    }else{
+      const rows=order?entries.filter(v=>v.order===order):[]
+      if(rows.some(v=>v.id!==input.id))fail('Этот заказ уже связан с другой публикацией.')
+      if(order&&kind!=='order'&&!rows.some(v=>v.kind==='order'))fail('Сначала запишите заказ.')
+      if(kind!=='refund'&&rows.some(v=>v.kind===kind))fail('Такое событие уже есть у заказа.')
+      const net=rows.reduce((n,v)=>n+(v.kind==='paid'?v.amount:-v.amount),0)
+      if(kind==='refund'&&amount>net)fail('Возврат больше остатка.')
+      if(kind==='delivered'&&net<=0)fail('Нет подтверждённой оплаты.')
+      entries.push({id:material.id,code,kind,amount,order,at:new Date().toISOString(),url:material.metrics?.url||'',product,funnel})
+    }
   } else if(type==='material.metrics') {
     const m=all(main).find(m=>m.id===input.id);if(!m)fail('Материал не найден.',404);checkRevision(m,input);
-    const metrics={};for(const k of ['reach','responses','leads','sales']){const v=input.metrics?.[k];if(v!==undefined&&v!==''){if(!Number.isSafeInteger(v)||v<0)fail('Результаты должны быть целыми неотрицательными числами.');metrics[k]=v;}}
+    const metrics={};for(const k of ['views','shares','saves','reach','responses','leads','sales']){const v=input.metrics?.[k];if(v!==undefined&&v!==''){if(!Number.isSafeInteger(v)||v<0)fail('Результаты должны быть целыми неотрицательными числами.');metrics[k]=v;}}
     if(input.metrics?.publishedDate&&!validDate(input.metrics.publishedDate))fail('Проверьте дату выхода.');
+    if(input.metrics?.url&&all(main).some(o=>o.id!==m.id&&o.metrics?.url&&canonical(o.metrics.url)===canonical(input.metrics.url)))fail('Ссылка уже есть в другой карточке.')
     m.metrics={...metrics,publishedDate:input.metrics?.publishedDate||'',url:url(input.metrics?.url)};m.revision=(m.revision||1)+1;
   } else if(type==='day.move') {
     if(!validDate(input.from)||!validDate(input.date))fail('Выберите даты.');
@@ -318,6 +359,14 @@ export function applyEditorial(originalMain, originalPubs, command) {
   } else fail('Неизвестное действие.');
   if (all(main).length > 3000 || pubs.items.length > 1000 || pubs.items.some(p => p.parts.length > 100)) fail('Слишком много материалов или экранов в одном дне.');
   validatePublications(pubs);
+  if(main.blogEvents?.length){
+    const byId=new Map(all(main).map(m=>[m.id,m]))
+    for(const event of main.blogEvents){
+      const m=byId.get(event.id)
+      if(!m)fail('Сначала проверьте сохранённые события этой публикации.')
+      if(event.url&&canonical(event.url)!==canonical(m.metrics?.url))fail('Ссылка уже связана с результатами. Нельзя перенести их на другой пост.')
+    }
+  }
   return { main, publications: pubs, result };
 }
 
@@ -375,4 +424,8 @@ export async function updateWorkspace(pool, userId, command, hooks = {}) {
     return { ...saved, result: next.result };
   } catch (error) { await client.query('rollback'); throw error; }
   finally { client.release(); }
+}
+
+function canonical(raw){
+ try{const u=new URL(raw);return u.hostname.replace(/^www\./,'').replace(/^threads\.net$/,'threads.com')+u.pathname.replace(/^\/reels\//,'/reel/').replace(/\/$/,'')}catch{return null}
 }
