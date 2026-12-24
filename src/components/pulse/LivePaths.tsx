@@ -1,3 +1,4 @@
+import {PostSales} from './Shop'
 import {useState} from 'react'
 import {useEditorial} from '@/lib/editorialContext'
 import {useQuery} from '@tanstack/react-query'
@@ -9,7 +10,7 @@ const fmt:Record<string,string>={reels:'Instagram · Reels',carousel:'Instagram 
 export function LivePaths(){
  const {data}=useEditorial(),{user}=useAuth()
  const [filter,set]=useState(''),[q,find]=useState(''),[limit,more]=useState(12)
- const stats=useQuery({queryKey:['live-links',user?.id],enabled:!!user?.isAdmin,queryFn:async()=>{const r=await fetch('/api/social-insights',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null},refetchInterval:900000,retry:false})
+ const stats=useQuery({queryKey:['live-links',user?.id],enabled:!!user?.isAdmin,queryFn:async()=>{const r=await fetch('/api/social-insights',{credentials:'same-origin',cache:'no-store',headers:{'x-karta-account':user?.id||''}});return r.ok?r.json():null},refetchInterval:900000,retry:false})
  if(!data)return <p>Загружаю материалы…</p>
  const all=data.main.topics?.flatMap(t=>t.contentItems)||[],d=report(data,todayKey(),'',stats.data)
  const paths=d.rows.flatMap(r=>{
@@ -17,7 +18,7 @@ export function LivePaths(){
   if(!card||r.conflict||!r.url||!/^https:\/\//i.test(r.url)||!(card.status==='published'||card.metrics?.publishedDate))return []
   const p=card.publicPath,funnels=d.funnels.filter(f=>f.id===card.funnelId||f.ids?.includes(card.id))
   const product=d.products.find(x=>x.id===r.product)
-  const guided=!!(p||funnels.length||card.cta?.trim())
+  const guided=!!(p||funnels.length||card.cta?.trim()||d.shop?.days.some(x=>x.material===card.id))
   return [{r,card,p,funnels,product,guided}]
  }).sort((a,b)=>Number(b.guided)-Number(a.guided)||(b.r.date||'').localeCompare(a.r.date||''))
  const list=paths.filter(x=>(!filter||(filter==='guided'?x.guided:filter==='unlinked'?!x.guided:x.r.format===filter))&&[x.card.title,x.p?.keyword,x.p?.label,x.card.cta,x.product?.name,...x.funnels.map(f=>f.name)].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
@@ -33,7 +34,7 @@ export function LivePaths(){
  <div><a href={'/content?material='+card.id}>{card.title}</a></div><i>→</i>
  <div>{p?.keyword&&<strong>{p.keyword}</strong>} {card.cta||funnels[0]?.name||'Нет подтверждённого призыва'}{r.metrics.matches!=null&&<small>Ответы с кодом · {r.metrics.matches}</small>}</div><i>→</i>
  <div>{p?.label||product?.name||(!guided?'Связь не выбрана':'Назначение не указано')}{p?.bot&&/^https:\/\/t\.me\/\w+bot(?:\?start=[\w-]+)?$/i.test(p.bot)&&<a href={p.bot} target="_blank" rel="noreferrer">Открыть бота ↗</a>}{funnels.map(f=><div key={f.id}><a href={'/dashboard?funnel='+encodeURIComponent(f.id)}>{f.name} ↗</a></div>)}
- <small>Заявки {r.metrics.leads??'—'} · покупки {r.metrics.sales??'—'}</small></div></div>
+ <PostSales shop={d.shop} id={card.id}/><small>Вручную · заявки {r.metrics.leads??'—'} · покупки {r.metrics.sales??'—'}</small></div></div>
  <div className="history-tools"><a href={'/home?post='+card.id+'#results'}>Записать результат ↗</a>{product&&<a href={'/products?product='+product.id}>Продукт ↗</a>}</div>
  </article>)}
  {!list.length&&<p>Совпадений нет. Добавь ссылку в результаты вышедшего материала.</p>}

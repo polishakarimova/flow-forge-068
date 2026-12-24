@@ -35,3 +35,21 @@ test('Choose once, save only a draft, do not schedule it even on retry',()=>{
  assert.equal(again.publications.items.length,0)
  assert.equal(again.result.id,result.result.id)
 })
+
+import {createHash} from 'node:crypto'
+import {shopProjection} from '../../server/shop-insights.mjs'
+test('One bot link per material, no attribution on untagged orders or another owner',()=>{
+ const user={id:'test',telegramId:'123'}
+ const data={at,bot:'sample_bot',binding:createHash('sha256').update('123').digest('hex'),days:[]}
+ const main={topics:[{contentItems:[{id:13},{id:14}]}]}
+ const links=shopProjection(data,user,main).links
+ assert.notEqual(links[13],links[14])
+ const row={date:'2026-12-24',orders:1,paid:1,gross:99,refunds:0,returned:0,starts:1}
+ data.days=[{...row,tag:new URL(links[13]).searchParams.get('start')},row]
+ const x=shopProjection(data,user,main)
+ assert.equal(x.days[0].material,13)
+ assert.equal(x.days[1].material,undefined)
+ assert.equal(shopProjection(data,{id:'test',telegramId:'321'},main),undefined)
+ assert.equal(x.binding,undefined)
+ assert.equal(x.days[0].tag,undefined)
+})

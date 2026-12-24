@@ -1,3 +1,4 @@
+import type {Shop} from '@/components/pulse/Shop'
 import {HistoryPanel,type History} from '@/components/pulse/History'
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, RefreshCw } from 'lucide-react';
@@ -21,7 +22,7 @@ type Post = {
   id: string; platform: Platform; kind: keyof typeof kinds; title: string; url: string | null;
   publishedAt: string; reportingDate: string | null; funnelId: string | null; metrics: Record<Metric, number | null>;
 };
-type Snapshot = { history?:History; collectedAt: string; accounts: { platform: Platform; account: string; followers: number | null }[]; posts: Post[] };
+type Snapshot = { shop?:Shop;shopUnavailable?:boolean;history?:History; collectedAt: string; accounts: { platform: Platform; account: string; followers: number | null }[]; posts: Post[] };
 
 const format = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
 const day = (value: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kaliningrad' }).format(new Date(value));
@@ -81,7 +82,8 @@ export default function SocialInsights() {
     </header>
     {result.isError && <p role="alert" className="rounded-lg border p-4 text-sm">{result.error.message}</p>}
     {result.isLoading && <p role="status" className="text-sm text-muted-foreground">Загружаем статистику…</p>}
-    {result.data?.history&&<HistoryPanel history={result.data.history}/>}
+    {result.data?.shopUnavailable&&<p role="status">Данные бота временно недоступны.</p>}
+    {result.data?.history&&<HistoryPanel history={result.data.history} shop={result.data.shop}/>}
     {result.data && <>
       <h2 className="mt-6 mb-3 font-semibold">Подробно по площадкам и форматам</h2><p className="text-sm mb-3">Отдельная выборка. Здесь также доступны ответы в чужих ветках, если они есть в выгрузке.</p>
       <nav aria-label="Площадки" className="mb-4 flex flex-wrap gap-2">

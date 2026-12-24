@@ -1,3 +1,4 @@
+import {shopInsights} from './shop-insights.mjs'
 import {publicHistory,normalLink} from './history-model.mjs'
 import {dirname,join} from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
@@ -59,7 +60,7 @@ export function normalizeSocialInsights(data) {
   };
 }
 
-export async function socialInsightsApi(req, res, { requireUser, send, env = process.env }) {
+export async function socialInsightsApi(req, res, { requireUser, send, pool, env = process.env }) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'GET') return send(res, 405, { error: 'method_not_allowed' });
   const user = await requireUser(req, res);
@@ -91,6 +92,9 @@ export async function socialInsightsApi(req, res, { requireUser, send, env = pro
       data.posts=[...history.posts.map(p=>({...p,funnelId:previous.get(p.url)?.funnelId??null})),...data.posts.filter(p=>p.kind==='reply')]
       const tg=history.posts.find(p=>p.platform==='telegram')
       if(tg)data.accounts.push({platform:'telegram',account:new URL(tg.url).pathname.split('/')[1],followers:Object.entries(history.followers||{}).sort().at(-1)?.[1]?.telegram??null})
+    }
+    if(pool)try{data.shop=await shopInsights(user,pool)}catch(e){
+      if(e.code!=='ENOENT')data.shopUnavailable=true
     }
     return send(res, 200, data);
   } catch {

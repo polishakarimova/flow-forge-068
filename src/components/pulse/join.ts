@@ -50,5 +50,5 @@ export function report(data:Workspace,today:string,name:string,social?:any):Puls
   }
  }
  const statsAt=Date.parse(social?.collectedAt)||undefined
- return {history:social?.history,name,today,posts,plan:publications.items||[],products,funnels,rows,statsAt,statsOld:!!statsAt&&Date.now()-statsAt>7200000,unlinked:new Set(events.filter(e=>e.order&&!posts.some(m=>m.id===e.id)).map(e=>e.order)).size}
+ return {shop:social?.shop,shopUnavailable:social?.shopUnavailable,history:social?.history,name,today,posts,plan:publications.items||[],products,funnels,rows,statsAt,statsOld:!!statsAt&&Date.now()-statsAt>7200000,unlinked:new Set(events.filter(e=>e.order&&!posts.some(m=>m.id===e.id)).map(e=>e.order)).size}
 }

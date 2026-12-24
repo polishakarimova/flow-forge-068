@@ -701,7 +701,7 @@ async function api(req, res, url) {
     return send(res, 200, { users: overview.users, totals: overview.totals });
   }
 
-  if (path === '/api/social-insights') return socialInsightsApi(req,res,{requireUser,send});
+  if (path === '/api/social-insights') return socialInsightsApi(req,res,{requireUser,send,pool:pgPool});
   if (path === '/api/content-workspace') {
     const user = await requireUser(req, res);
     if (!user) return;

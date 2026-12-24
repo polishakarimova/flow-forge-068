@@ -13,14 +13,14 @@ export default function Pulse(){
  const load=useCallback(async()=>{
   if(!user?.isAdmin)return
   try{
-   const reply=await fetch('/api/social-insights',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(14000)})
+   const reply=await fetch('/api/social-insights',{credentials:'include',cache:'no-store',headers:{'x-karta-account':user.id},signal:AbortSignal.timeout(14000)})
    if(!reply.ok)throw Error()
    const s=await reply.json()
    if(!Array.isArray(s.posts))throw Error()
    setSocial({...s,owner:user.id});setIssue('')
   }catch{setSocial(undefined);setIssue('Нет свежей выгрузки соцсетей. Показаны данные карточек Карты.')}
  },[user?.id,user?.isAdmin])
- useEffect(()=>{void load();const t=setInterval(load,3600000);return()=>clearInterval(t)},[load])
+ useEffect(()=>{void load();const t=setInterval(load,600000);return()=>clearInterval(t)},[load])
  if(!data)return <p className="p-5">{error||'Загружаю Карту…'}</p>
  const scoped=social?.owner===user?.id?social:undefined
  const draft=scoped?.review

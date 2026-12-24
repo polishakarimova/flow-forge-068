@@ -5,7 +5,7 @@ import type {History} from './History'
 export function ObservedResult({url}:{url?:string}){
  const {user}=useAuth()
  const q=useQuery({queryKey:['live-links',user?.id],enabled:!!user?.isAdmin&&!!url,retry:false,staleTime:60000,refetchInterval:900000,queryFn:async()=>{
-  const r=await fetch('/api/social-insights',{credentials:'same-origin',cache:'no-store'})
+  const r=await fetch('/api/social-insights',{credentials:'same-origin',cache:'no-store',headers:{'x-karta-account':user?.id||''}})
   return r.ok?r.json():null
  }})
  const h:History|undefined=q.data?.history

@@ -1,3 +1,4 @@
+import {ShopSummary,PostSales,type Shop} from './Shop'
 import {useMemo,useState} from 'react'
 import {useEditorial} from '@/lib/editorialContext'
 import {canon} from './join'
@@ -38,7 +39,7 @@ function Followers({h,net,start,end}:{h:History;net:Net;start:string;end:string}
  </div>
 }
 const metrics=[['views','Просмотры'],['reach','Охват публикаций'],['comments','Комментарии / ответы'],['likes','Лайки'],['reactions','Реакции'],['saves','Сохранения'],['shares','Отправки'],['reposts','Репосты'],['quotes','Цитаты'],['follows','Подписки с поста'],['profileVisits','Визиты в профиль'],['linkClicks','Клики'],['matches','Ответы с кодом']]
-export function HistoryPanel({history:h,compact=false}:{history:History;compact?:boolean}){
+export function HistoryPanel({history:h,shop,compact=false}:{history:History;shop?:Shop;compact?:boolean}){
  const {data}=useEditorial()
  const today=date(h.at)
  const [group,show]=useState('')
@@ -68,6 +69,7 @@ export function HistoryPanel({history:h,compact=false}:{history:History;compact?
  <details><summary>Все показатели</summary>{metrics.map(([m,label])=><div className="history-line" key={m}><span>{label}<small>Есть данные · {rows.filter(p=>p.metrics[m]!=null).length}/{rows.length}</small></span><b>{ru(total(rows,m))}</b></div>)}</details></>}
  <Followers h={h} net={n} start={from} end={to}/></article>
  })}</div>
+ {shop&&<ShopSummary shop={shop} from={from} to={to} short={compact}/>}
  <small>Период отбирает публикации по дате выхода. Просмотры накоплены к моменту замера. Охваты могут пересекаться. Прочерк означает отсутствие данных. В архиве сторис доступны только сохранённые выпуски.</small>
  {!compact&&<><details><summary>Как считается вовлечённость</summary><p>Действия делятся на просмотры тех же публикаций с полными счётчиками. Для Instagram учитываются лайки, комментарии, отправки и сохранения. Для Threads — лайки, ответы, репосты, цитаты и отправки. Для Telegram — реакции. Сторис считаются отдельно. Действия одного человека могут повторяться. Сравнивай показатели внутри одной площадки.</p></details>
  <h3 id="ranking">Результаты публикаций · {filtered.length}</h3>
@@ -75,6 +77,7 @@ export function HistoryPanel({history:h,compact=false}:{history:History;compact?
  {top&&<p>Больше всего просмотров среди постов и роликов · <a target="_blank" rel="noreferrer" href={top.url}>{top.title?.slice(0,110)||networks[top.platform]} ↗</a></p>}
  {list.slice(0,limit).map(p=>{const card=cards.get(canon(p.url))
  return <details className="history-post" key={p.platform+p.id}><summary><strong>{ru(val(p))}</strong> {p.title?.slice(0,105)||'Без подписи'}<small>{networks[p.platform]} · {day(date(p.publishedAt))} · {p.kind==='story'?'Сторис · ссылка может истечь':''} {p.stale?'Архивный замер':''}</small></summary>
+ <PostSales shop={shop} id={card?.id}/>
  {p.prior&&p.metrics.views!=null&&<p>Просмотры · {ru(p.prior[1])} → {ru(p.metrics.views)} ({sign(p.metrics.views-p.prior[1])})</p>}
  {p.baseline&&gains(p)!=null&&<p>С первого замера {day(date(p.baseline[0]))} · {sign(gains(p))} просмотров</p>}
  {p.series&&p.series.length>1&&<p>{p.series.map(([d,v])=>day(d)+' · '+ru(v)).join('  /  ')}</p>}
