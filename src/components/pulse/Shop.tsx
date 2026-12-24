@@ -1,3 +1,5 @@
+import type {Material} from '@/lib/editorial'
+import {ChatPlace} from './ChatPlace'
 import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {useAuth} from '@/lib/authContext'
@@ -31,7 +33,7 @@ export function PostSales({shop,id}:{shop?:Shop;id?:number}){
  const s=sum(x)
  return <div className="history-label">В боте · запуски {s.starts} → заказы {s.orders} → оплаты {s.paid} · возвраты {s.refunds} · {fmt(s.net)} ₽</div>
 }
-export function SourceLink({id}:{id:number}){
+export function SourceLink({id,card}:{id:number;card:Material}){
  const {user}=useAuth(),[msg,set]=useState('')
  const q=useQuery({queryKey:['live-links',user?.id],enabled:!!user?.isAdmin,retry:false,staleTime:60000,queryFn:async()=>{
  const r=await fetch('/api/social-insights',{credentials:'same-origin',cache:'no-store',headers:{'x-karta-account':user?.id||''}})
@@ -39,8 +41,8 @@ export function SourceLink({id}:{id:number}){
  }})
  const shop:Shop|undefined=q.data?.shop,link=shop?.links?.[id]
  if(!shop)return null
- return <details className="ed-details"><summary>Ссылка на бота с меткой публикации</summary>
+ return <><ChatPlace card={card} link={link}/><details className="ed-details"><summary>Ссылка на бота с меткой публикации</summary>
  <p className="ed-note">Только для заказов через @{shop.bot}. Скопируй эту ссылку в кнопку или текст именно этого материала. После запуска бот привяжет заказ к последней ссылке в пределах 48 часов. Старые посты не меняются.</p>
  {link?<><input aria-label="Ссылка с меткой" className="ed-input" readOnly value={link} onFocus={e=>e.target.select()}/><button type="button" className="text-primary py-2" onClick={async()=>{try{await navigator.clipboard.writeText(link);set('Скопировано')}catch{set('Выдели ссылку в поле и скопируй её')}}}>{msg||'Скопировать ссылку'}</button></>:<button type="button" onClick={()=>void q.refetch()}>Получить ссылку</button>}
- <PostSales shop={shop} id={id}/></details>
+ <PostSales shop={shop} id={id}/></details></>
 }

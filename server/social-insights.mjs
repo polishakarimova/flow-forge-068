@@ -76,11 +76,21 @@ export async function socialInsightsApi(req, res, { requireUser, send, pool, env
     const data = normalizeSocialInsights(raw);
     // The same owner check protects this optional preview. Never publish it under dist.
     try {
-      const file=join(dirname(path),'.blog-home.json')
+      const selected=new URL(req.url||'/','https://local.invalid').searchParams.get('review')
+      if(selected&&!/^[a-f0-9]{24}$/.test(selected))return send(res,400,{error:'invalid_review'})
+      const accounts=data.accounts.map(a=>a.platform+':'+a.account).sort()
+      const dir=join(dirname(path),'daily-reviews')
+      try{
+        const index=JSON.parse(await readFile(join(dir,'list.json'),'utf8'))
+        if(accounts.length&&JSON.stringify(accounts)===JSON.stringify(index.accounts)&&Array.isArray(index.reviews)){
+          data.reviewArchive=index.reviews.filter(x=>/^[a-f0-9]{24}$/.test(x.key)&&Number.isSafeInteger(x.at)&&typeof x.headline==='string').slice(0,31).map(({key,at,headline,date})=>({key,at,headline,date}))
+        }
+      }catch{}
+      if(selected&&!data.reviewArchive?.some(p=>p.key===selected))return send(res,404,{error:'missing_review'})
+      const file=selected?join(dir,selected+'.json'):join(dirname(path),'.blog-home.json')
       if((await stat(file)).size<=5000000){
         const d=JSON.parse(await readFile(file,'utf8'))
-        const accounts=data.accounts.map(a=>a.platform+':'+a.account).sort()
-        if(accounts.length&&JSON.stringify(d.accounts)===JSON.stringify(accounts)&&Array.isArray(d.images)&&d.images.length===6&&d.images.every(s=>typeof s==='string'&&s.startsWith('iVBOR'))&&Array.isArray(d.screens)&&d.screens.length===6&&/^[a-f0-9]{24}$/.test(d.key)&&Number.isSafeInteger(d.at)){
+        if((!selected||d.key===selected)&&accounts.length&&JSON.stringify(d.accounts)===JSON.stringify(accounts)&&Array.isArray(d.images)&&d.images.length===6&&d.images.every(s=>typeof s==='string'&&s.startsWith('iVBOR'))&&Array.isArray(d.screens)&&d.screens.length===6&&/^[a-f0-9]{24}$/.test(d.key)&&Number.isSafeInteger(d.at)){
           data.review=Object.fromEntries(['key','at','date','headline','text','threads','reels','screens','images','issues','news','urls'].map(k=>[k,d[k]]))
         }
       }

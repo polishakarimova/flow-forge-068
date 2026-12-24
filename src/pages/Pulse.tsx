@@ -9,26 +9,27 @@ import {report,canon} from '@/components/pulse/join'
 
 export default function Pulse(){
  const {data,error,refresh,command}=useEditorial(),{user}=useAuth(),cards=useCardNavigation()
+ const [archive,setArchive]=useState('')
  const [social,setSocial]=useState<any>(),[issue,setIssue]=useState('')
  const load=useCallback(async()=>{
   if(!user?.isAdmin)return
   try{
-   const reply=await fetch('/api/social-insights',{credentials:'include',cache:'no-store',headers:{'x-karta-account':user.id},signal:AbortSignal.timeout(14000)})
+   const reply=await fetch('/api/social-insights'+(archive?'?review='+archive:''),{credentials:'include',cache:'no-store',headers:{'x-karta-account':user.id},signal:AbortSignal.timeout(14000)})
    if(!reply.ok)throw Error()
    const s=await reply.json()
    if(!Array.isArray(s.posts))throw Error()
-   setSocial({...s,owner:user.id});setIssue('')
+   setSocial({...s,owner:user.id,archive});setIssue('')
   }catch{setSocial(undefined);setIssue('Нет свежей выгрузки соцсетей. Показаны данные карточек Карты.')}
- },[user?.id,user?.isAdmin])
+ },[user?.id,user?.isAdmin,archive])
  useEffect(()=>{void load();const t=setInterval(load,600000);return()=>clearInterval(t)},[load])
  if(!data)return <p className="p-5">{error||'Загружаю Карту…'}</p>
  const scoped=social?.owner===user?.id?social:undefined
- const draft=scoped?.review
+ const draft=scoped?.archive===archive?scoped?.review:undefined
  const today=todayKey(),d=report(data,today,user?.name?.trim()?.split(' ')[0]||'друг',scoped)
  d.ideas=data.main.topics?.filter(t=>!t.archived&&t.source!=='social-history').map(t=>({id:t.id,title:t.title}))
  if(draft){
-  d.day={...draft,issues:[...(draft.issues||[]),...(draft.date!==today?['Последний готовый выпуск за '+draft.date]:[])]}
-  d.news=draft.news||[]
+  d.day={...draft,issues:[...(draft.issues||[]),...(archive?['Архив за '+draft.date]:draft.date!==today?['Последний готовый выпуск за '+draft.date]:[])]}
+  d.news=archive?[]:draft.news||[]
   d.saved=data.main.topics?.find(t=>t.sourceKey==='review-'+draft.key)?.id
  }
  d.goal=data.main.editorial?.weeks?.[weekStart(today)]?.goal
@@ -58,5 +59,5 @@ export default function Pulse(){
   }
  }
  if(!d.posts.length&&!d.products.length&&!d.rows.length&&!d.funnels.length)return <header className="px-6 pt-6 max-w-3xl mx-auto"><h1 className="text-2xl font-semibold">{d.name}, привет</h1><p className="py-2">Здесь появятся результаты твоих публикаций. Начни с продукта или идеи.</p><a className="text-primary" href="/products?action=new-product">Создать продукт ↗</a></header>
- return <>{(error||issue)&&<p className="px-5 pt-3 text-sm" role="status">{error||issue}</p>}<PulseBoard data={d} planner={<NextIdea board={d}/>} openCard={id=>cards.open({material:id})} update={update}/></>
+ return <>{(error||issue)&&<p className="px-5 pt-3 text-sm" role="status">{error||issue}</p>}<PulseBoard data={d} archive={archive} pickArchive={setArchive} entries={scoped?.reviewArchive} planner={<NextIdea board={d}/>} openCard={id=>cards.open({material:id})} update={update}/></>
 }
