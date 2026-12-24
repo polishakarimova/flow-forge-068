@@ -1,3 +1,4 @@
+import {dirname,join} from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
 
 const kinds = new Set(['reel', 'carousel', 'post', 'story', 'thread', 'reply']);
@@ -70,6 +71,17 @@ export async function socialInsightsApi(req, res, { requireUser, send, env = pro
     const path = env.SOCIAL_INSIGHTS_SNAPSHOT_PATH;
     if (!path || (await stat(path)).size > 2_000_000) throw new Error('snapshot_unavailable');
     const data = normalizeSocialInsights(JSON.parse(await readFile(path, 'utf8')));
+    // The same owner check protects this optional preview. Never publish it under dist.
+    try {
+      const file=join(dirname(path),'.blog-home.json')
+      if((await stat(file)).size<=5000000){
+        const d=JSON.parse(await readFile(file,'utf8'))
+        const accounts=data.accounts.map(a=>a.platform+':'+a.account).sort()
+        if(accounts.length&&JSON.stringify(d.accounts)===JSON.stringify(accounts)&&Array.isArray(d.images)&&d.images.length===6&&d.images.every(s=>typeof s==='string'&&s.startsWith('iVBOR'))&&Array.isArray(d.screens)&&d.screens.length===6&&/^[a-f0-9]{24}$/.test(d.key)&&Number.isSafeInteger(d.at)){
+          data.review=Object.fromEntries(['key','at','date','headline','text','threads','reels','screens','images','issues','news','urls'].map(k=>[k,d[k]]))
+        }
+      }
+    }catch{ /* A missing preview must not suppress the metrics. */ }
     return send(res, 200, data);
   } catch {
     return send(res, 503, { error: 'social_insights_unavailable' });

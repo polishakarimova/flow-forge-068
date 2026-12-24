@@ -21,11 +21,26 @@ export default function Pulse(){
  },[user?.id,user?.isAdmin])
  useEffect(()=>{void load();const t=setInterval(load,3600000);return()=>clearInterval(t)},[load])
  if(!data)return <p className="p-5">{error||'Загружаю Карту…'}</p>
+ const draft=social?.review
  const today=todayKey(),d=report(data,today,user?.name?.trim()?.split(' ')[0]||'друг',social)
  d.ideas=data.main.topics?.filter(t=>!t.archived).map(t=>({id:t.id,title:t.title}))
+ if(draft){
+  d.day={...draft,issues:[...(draft.issues||[]),...(draft.date!==today?['Последний готовый выпуск за '+draft.date]:[])]}
+  d.news=draft.news||[]
+  d.saved=data.main.topics?.find(t=>t.sourceKey==='review-'+draft.key)?.id
+ }
  d.goal=data.main.editorial?.weeks?.[weekStart(today)]?.goal
  async function update(cmd?:string,x?:any){
   if(!cmd){await Promise.all([load(),refresh()]);return}
+  if(cmd==='saveDay'&&draft){
+   const key='review-'+draft.key
+   const materials=['tg_post','threads','reels','carousel'].map((platformId,i)=>({
+    sourceKey:key+'-'+platformId,platformId,title:draft.headline,body:[draft.text,draft.threads,draft.reels,''][i],
+    ...(i===3?{blocks:draft.screens.map((text:string)=>({text}))}:{})
+   }))
+   await command('bundle.import',{ideas:[{title:draft.headline,sourceKey:key,source:(draft.urls||[]).join(' '),materials}]})
+   return
+  }
   const r=d.rows.find(r=>r.id===x.source)
   if(cmd==='import'&&r?.url&&canon(r.url)&&!r.conflict&&!r.material){
    await command('material.importPublished',{ideaId:x.idea,title:x.title,url:canon(r.url),platformId:r.format,publishedDate:r.date})
