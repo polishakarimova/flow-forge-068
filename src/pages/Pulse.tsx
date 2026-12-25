@@ -30,7 +30,7 @@ export default function Pulse(){
  const scoped=social?.owner===user?.id?social:undefined
  const draft=scoped?.archive===archive?scoped?.review:undefined
  const today=todayKey(),d=report(data,today,user?.name?.trim()?.split(' ')[0]||'друг',scoped)
- d.ideas=data.main.topics?.filter(t=>!t.archived&&t.source!=='social-history').map(t=>({id:t.id,title:t.title}))
+ d.ideas=data.main.topics?.filter(t=>!t.archived&&t.source!=='social-history'&&t.source!=='blog-run').map(t=>({id:t.id,title:t.title}))
  if(draft){
   d.day={...draft,issues:[...(draft.issues||[]),...(archive?['Архив за '+draft.date]:draft.date!==today?['Последний готовый выпуск за '+draft.date]:[])]}
   d.news=archive?[]:draft.news||[]

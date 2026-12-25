@@ -91,7 +91,7 @@ export async function socialInsightsApi(req, res, { requireUser, send, pool, env
       if((await stat(file)).size<=5000000){
         const d=JSON.parse(await readFile(file,'utf8'))
         if((!selected||d.key===selected)&&accounts.length&&JSON.stringify(d.accounts)===JSON.stringify(accounts)&&Array.isArray(d.images)&&d.images.length===6&&d.images.every(s=>typeof s==='string'&&s.startsWith('iVBOR'))&&Array.isArray(d.screens)&&d.screens.length===6&&/^[a-f0-9]{24}$/.test(d.key)&&Number.isSafeInteger(d.at)){
-          data.review=Object.fromEntries(['key','at','date','headline','text','threads','reels','screens','images','issues','news','urls'].map(k=>[k,d[k]]))
+          data.review=Object.fromEntries(['key','at','date','headline','text','threads','reels','screens','images','issues','news','urls','job'].map(k=>[k,d[k]]))
         }
       }
     }catch{ /* A missing preview must not suppress the metrics. */ }

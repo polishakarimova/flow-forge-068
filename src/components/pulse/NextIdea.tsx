@@ -14,7 +14,7 @@ export function NextIdea({board:b}:{board:PulseData}){
  const funnels=b.funnels.filter(f=>f.products?.includes(p.id)),link=funnels.find(f=>f.id===route)
  const target=terms(p.name+' '+(p.description||''))
  const recent=b.day?.date===b.today?b.news||[]:[]
- const ranked=(data.main.topics||[]).filter(t=>!t.archived&&t.source!=='social-history'&&(!t.productId||t.productId===p.id)&&t.title.toLowerCase().includes(query.toLowerCase().trim())).map(t=>{
+ const ranked=(data.main.topics||[]).filter(t=>!t.archived&&t.source!=='social-history'&&t.source!=='blog-run'&&(!t.productId||t.productId===p.id)&&t.title.toLowerCase().includes(query.toLowerCase().trim())).map(t=>{
   const tok=terms(t.title),fit=overlap(tok,target),signal=recent.find(n=>n.count>0&&overlap(terms(n.name),tok))
   const hits=b.rows.filter(r=>r.url&&!r.conflict&&r.metrics.views!=null&&overlap(tok,terms(r.title))>=2).sort((a,b)=>b.metrics.views!-a.metrics.views!)
   const score=(t.productId===p.id?8:0)+Math.min(4,fit)*2+Number(!!signal)*3+Number(!!hits.length)*2+Number(!t.contentItems.length)

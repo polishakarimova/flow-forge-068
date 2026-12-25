@@ -1,3 +1,4 @@
+import {editStudio} from './blog-cycle.mjs'
 import { randomUUID } from 'node:crypto';
 
 const formats = { reels: 'Рилс', carousel: 'Карусель', tg_post: 'Пост ТГ', stories: 'Сторис', threads: 'Threads', youtube: 'YouTube', ig_post: 'Пост Инста', article: 'Статья', vk: 'ВК' };
@@ -101,7 +102,7 @@ export function applyEditorial(originalMain, originalPubs, command) {
   let result = {};
   const input = command?.input || {};
   const type = command?.type;
-  if(type==='bundle.import') {
+  if(type==='studio.save'){editStudio(main,input,fail)}else if(type==='bundle.import') {
     if(!Array.isArray(input.ideas)||input.ideas.length>100||!Array.isArray(input.slots||[])||(input.slots||[]).length>100||input.ideas.reduce((n,i)=>n+(Array.isArray(i.materials)?i.materials.length:0),0)>200)fail('Проверьте пакет материалов: не более 100 идей и 200 сценариев.');
     let state={main,publications:pubs},created=0;
     const step=(type,input)=>{state=applyEditorial(state.main,state.publications,{type,input});return state.result;};
