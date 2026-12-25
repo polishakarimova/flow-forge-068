@@ -1,3 +1,4 @@
+import {normalLink} from './history-model.mjs'
 // No privileged operations here. The server job runs only for a separately verified account.
 const items=m=>(m.topics||[]).flatMap(t=>t.contentItems||[])
 const slots=f=>[f.leadMagnetId,f.tripwireId,f.midTicketId,f.flagshipId,f.consultationId].filter(Number.isSafeInteger)
@@ -38,7 +39,7 @@ export function editStudio(m,input,fail){
 }
 export function measure(m,h,date,shop){
  const actual=h.posts.filter(x=>x.kind!=='reply')
- const map=Object.fromEntries(items(m).filter(x=>x.metrics?.url&&x.status==='published').map(x=>[x.metrics.url,x.id]))
+ const map=new Set(items(m).filter(x=>x.status==='published').map(x=>normalLink(x.metrics?.url)).filter(Boolean))
  const paired=actual.flatMap(x=>{
   const series=x.series||[],a=series.find(r=>r[0]===iso(date,-1)),b=series.find(r=>r[0]===date)
   return !x.stale&&a&&b?[b[1]-a[1]]:[]
@@ -49,7 +50,7 @@ export function measure(m,h,date,shop){
   byNetwork[key]={followers:h.followers?.[date]?.[key]??null,posts:group.length,views:group.some(p=>p.metrics.views!=null)?group.reduce((n,p)=>n+(p.metrics.views||0),0):null}
  }
  const linked=shop?.days?.filter(x=>x.material!=null&&x.date===date)||[]
- return {date,at:h.at,networks:byNetwork,count:actual.length,coverage:paired.length,growth:paired.length?paired.reduce((n,v)=>n+v,0):null,known:actual.filter(x=>map[x.url]).length,orders:shop?linked.reduce((n,x)=>n+x.paid,0):null,net:shop?linked.reduce((n,x)=>n+x.gross-x.returned,0):null}
+ return {date,at:h.at,networks:byNetwork,count:actual.length,coverage:paired.length,growth:paired.length?paired.reduce((n,v)=>n+v,0):null,known:actual.filter(x=>map.has(normalLink(x.url))).length,orders:shop?linked.reduce((n,x)=>n+x.paid,0):null,net:shop?linked.reduce((n,x)=>n+x.gross-x.returned,0):null}
 }
 export function processDay({main:original,publications},h,daily,shop,apply,date=today()){
  const main=structuredClone(original)
@@ -65,7 +66,7 @@ export function processDay({main:original,publications},h,daily,shop,apply,date=
  if(h.at&&today(Date.parse(h.at))===date){
   const snapshot=measure(main,h,date,shop)
   const last=s.days?.at(-1)
-  if(!last||last.date!==date||last.at<snapshot.at)s.days=[...(s.days||[]).filter(x=>x.date!==date),snapshot].slice(-366)
+  if(!last||last.date!==date||last.at<snapshot.at||last.at===snapshot.at&&['known','orders','net'].some(key=>snapshot[key]!==last[key]))s.days=[...(s.days||[]).filter(x=>x.date!==date),snapshot].slice(-366)
  }
  const finish=state=>({main,publications,result:{state}})
  if(!p.route)return finish('needs_route')

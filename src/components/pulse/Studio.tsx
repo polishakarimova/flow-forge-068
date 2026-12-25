@@ -20,18 +20,19 @@ function useCycle(b:PulseData){
  return {data,studio,routes,pair,busy,command}
 }
 export function Priorities({b}:{b:PulseData}){
- const {studio:s,pair}=useCycle(b)
+ const {studio:s,pair,data}=useCycle(b)
+ const keyword=data?.main.funnels?.find(f=>f.id===pair?.f.id)?.keyword
  if(!s.start)return null
  const job=b.day?.job
  const posts=b.history?.posts||[]
- const rich=posts.filter(p=>p.keyword&&p.metrics.matches!=null&&p.metrics.matches>0).sort((a,b)=>b.metrics.matches!-a.metrics.matches!)[0]
+ const rich=posts.filter(p=>p.keyword&&p.keyword===keyword&&p.metrics.matches!=null&&p.metrics.matches>0).sort((a,b)=>b.metrics.matches!-a.metrics.matches!)[0]
  const ready=s.runs?.slice(-1)[0]
  const p=ready?.ids.find(id=>b.posts.some(m=>m.id===id&&m.status==='in_progress'))
  return <div className="st-prior"><div className="kd-title"><h2>Три шага на сегодня</h2><a href="/home#strategy">Стратегия ↗</a></div>
  <div className="st-cards">
  <a href="/home#strategy"><span>01 · Задача</span><strong>{!s.enabled?'Подготовка приостановлена':pair?.p.name||'Проверь воронку'}</strong>{s.goal||'Выбери цель и продукт'}</a>
  <a href={p?'/content?material='+p:'/home#production'}><span>02 · Выпуск</span><strong>{p?'Проверь черновик':'Сверь план публикаций'}</strong>{p?ready?.headline:job?.task||'Открой очередь и выбери следующий материал'}</a>
- <a href={rich?.url||'/home#results'} target={rich?'_blank':undefined} rel="noreferrer"><span>03 · Отклики</span><strong>{rich?'Проверь ответы «'+rich.keyword+'» · '+rich.metrics.matches:'Сравни отклики'}</strong>{rich?rich.title.slice(0,72)+'…':'Посмотри, где читатели сделали следующий шаг.'}</a>
+ <a href={rich?.url||'/home#results'} target={rich?'_blank':undefined} rel="noreferrer"><span>03 · Отклики</span><strong>{rich?'Проверь ответы «'+rich.keyword+'» · '+rich.metrics.matches:keyword?'Проверить «'+keyword+'»':'Сравни отклики'}</strong>{rich?rich.title.slice(0,72)+'…':keyword?'По этому слову пока нет подтверждённых откликов.':'Посмотри, где читатели сделали следующий шаг.'}</a>
  </div></div>
 }
 
@@ -97,6 +98,7 @@ export function Casebook({b}:{b:PulseData}){
  }
  return <div className="kd-section st"><h2>Мой эксперимент · 30 дней</h2>
  {s.start&&<><p>Старт {day(s.start)} · {tick>30?'период завершён':'день '+tick} · {experiment.length} выпусков по теме недели</p>
+ {last&&last.known!=null&&<p>С карточками совпали {last.known} из {last.count} публикаций. Для {last.coverage} есть замеры за два дня подряд.</p>}
  <progress aria-label="Дни эксперимента" value={Math.min(tick,30)} max={30}/>
  <div className="st-cards"><div>Просмотры по парным замерам<strong>{late.length?n(late.reduce((a,r)=>a+(r.growth||0),0)):'—'}</strong>Дней сравнения · {late.length}</div>
  <div>Оплаты по меткам<strong>{measured.some(x=>x.orders)?n(measured.reduce((a,x)=>a+(x.net||0),0))+' ₽':'Нет подтверждённых'}</strong>Дней с данными · {measured.length}</div>

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {applyEditorial} from '../../server/content-workspace.mjs'
-import {processDay,plan} from '../../server/blog-cycle.mjs'
+import {processDay,plan,measure} from '../../server/blog-cycle.mjs'
 const date='2026-12-25',h={at:date+'T11:00:00Z',posts:[]}
 const state={main:{topics:[],products:[{id:1002,status:'active',name:'Бесплатный разбор'}],funnels:[{id:'p',keyword:'РАЗБОР',leadMagnetId:1002,active:true}]},publications:{schema:1,items:[]}}
 const daily={job:{productId:1002,funnelId:'p',keyword:'РАЗБОР'},date,key:'1'.repeat(24),headline:'Разбор',threads:'Пост',reels:'Ролик',text:'Разбор на практике',screens:['1','2','3','4','5','6']}
@@ -32,4 +32,11 @@ test('Pause, archived or changed routes, notes and invalid settings',()=>{
  assert.deepEqual(plan(b.main,date).lessons,['пример'])
  b.main.products[0].status='archived'
  assert.equal(run(b).result.state,'needs_route')
+})
+
+test('Daily report counts three canonical links and never joins a missing link',()=>{
+ const urls=['https://www.instagram.com/reel/A1/','https://www.threads.net/@writer/post/A2/','https://t.me/test/12?single','bad']
+ const main={topics:[{contentItems:urls.map(url=>({status:'published',metrics:{url}}))}]}
+ const posts=['https://instagram.com/reel/A1','https://threads.com/@writer/post/A2','https://t.me/test/12',undefined].map(url=>({url,metrics:{}}))
+ assert.equal(measure(main,{...h,posts},date).known,3)
 })
