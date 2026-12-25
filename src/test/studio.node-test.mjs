@@ -9,6 +9,7 @@ const run=(s,d=daily)=>processDay(s,h,d,{days:[]},applyEditorial,date)
 test('A daily package produces four drafts exactly once. No new slots, no altered ideas and no external actions.',()=>{
  const a=run(state)
  assert.equal(a.result.state,'drafted')
+ assert.deepEqual(plan(a.main,date).received,[daily.key])
  assert.equal(a.main.topics[0].isIdeaBank,false)
  assert.equal(a.main.topics[0].contentItems.length,4)
  assert.ok(a.main.topics[0].contentItems.every(m=>m.status==='in_progress'&&m.productId===1002&&m.funnelId==='p'))

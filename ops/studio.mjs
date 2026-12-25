@@ -38,14 +38,18 @@ try{
   const name=backup+'/'+day+'.json'
   if(!existsSync(name))writeFileSync(name,JSON.stringify(original),{flag:'wx',mode:0o600})
   await updateWorkspace(pool,id,{type:'studio.daily',revisions:original.revisions},{
-   apply,afterApply:async(_,saved)=>{
+   apply:(main,publications)=>{
+    assert.deepEqual(main,original.main)
+    assert.deepEqual(publications,original.publications)
+    return next
+   },afterApply:async(_,saved)=>{
     assert.equal(today(),day)
     assert.deepEqual(saved.publications,original.publications)
     assert.deepEqual(saved.main.products,original.main.products)
     const index=new Map(saved.main.topics.map(t=>[t.id,t]))
     for(const old of original.main.topics)assert.deepEqual(index.get(old.id),old)
     assert.equal(saved.main.topics.length,original.main.topics.length+(next.result.state==='drafted'?1:0))
-    assert.deepEqual(saved.main.editorial.studio,m)
+    assert.deepEqual(saved.main,JSON.parse(JSON.stringify(next.main)))
    }
   })
  }

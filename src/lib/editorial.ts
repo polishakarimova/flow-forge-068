@@ -15,7 +15,12 @@ export type Material = ContentItemData & {
 export type Idea = Omit<Topic,'contentItems'> & { contentItems: Material[]; revision?:number; archived?:boolean; tags?:string[]; formatIds?: string[]; source?: string; sourceKey?: string; createdDate?: string; productId?: number };
 export type PlanSlot = { id:string; title:string; date:string; variantIds:number[]; recommendedId?:number; selectedId?:number; reason?:string };
 export type Focus = { goal:string; productId?:number; funnelId?:string; scope?:'week'|'day' };
-export type Editorial = { weeks: Record<string,Focus>; slots: PlanSlot[] };
+export type StudioNote={date:string;minutes:number;cost:number;note:string;verdict:'change'|'repeat'|'stop'|'observe'}
+export type StudioDay={date:string;at:string;coverage:number;growth:number|null;net:number|null;orders:number|null;count:number;networks:Record<string,{followers:number|null;posts:number;views:number|null}>}
+export type Run={key:string;ids:number[];date:string;at:number;task:string;metric:string;week:number;headline:string;voice?:string;productId?:number;funnelId?:string}
+export type Studio={start?:string;enabled?:boolean;productId?:number;funnelId?:string;amount?:number;price?:number;capacity?:number;conversion?:number;goal?:string;runs?:Run[];days?:StudioDay[];notes?:StudioNote[]}
+export type Job={productId:number;funnelId:string;keyword:string;channels:number;checked:number;voice?:string;week:number;task:string;proof:{source:string;url:string;views?:number;ratio?:number;typical?:number;date:string}[]}
+export type Editorial = { studio?:Studio;weeks: Record<string,Focus>; slots: PlanSlot[] };
 export type Workspace = {
   main: { blogEvents?:{id:number;code:string;kind:string;order:string;amount:number;at:string;url?:string;product?:number;funnel?:string}[]; topics?: Idea[]; products?:Product[]; funnels?:Funnel[]; editorial?: Editorial };
   publications: PublicationState; revisions: {main:string;publications:string};

@@ -86,11 +86,19 @@ export async function socialInsightsApi(req, res, { requireUser, send, pool, env
           data.reviewArchive=index.reviews.filter(x=>/^[a-f0-9]{24}$/.test(x.key)&&Number.isSafeInteger(x.at)&&typeof x.headline==='string').slice(0,31).map(({key,at,headline,date})=>({key,at,headline,date}))
         }
       }catch{}
-      if(selected&&!data.reviewArchive?.some(p=>p.key===selected))return send(res,404,{error:'missing_review'})
-      const file=selected?join(dir,selected+'.json'):join(dirname(path),'.blog-home.json')
+      if(selected&&!data.reviewArchive?.some(p=>p.key===selected)&&new URL(req.url||'/','https://local.invalid').searchParams.get('cut')!=='1')return send(res,404,{error:'missing_review'})
+      const file=selected&&data.reviewArchive?.some(p=>p.key===selected)?join(dir,selected+'.json'):join(dirname(path),'.blog-home.json')
       if((await stat(file)).size<=5000000){
         const d=JSON.parse(await readFile(file,'utf8'))
         if((!selected||d.key===selected)&&accounts.length&&JSON.stringify(d.accounts)===JSON.stringify(accounts)&&Array.isArray(d.images)&&d.images.length===6&&d.images.every(s=>typeof s==='string'&&s.startsWith('iVBOR'))&&Array.isArray(d.screens)&&d.screens.length===6&&/^[a-f0-9]{24}$/.test(d.key)&&Number.isSafeInteger(d.at)){
+          const cut=join(dir,d.key+'.mp4')
+          if(/^[a-f0-9]{24}$/.test(d.key)&&selected===d.key&&new URL(req.url||'/','https://local.invalid').searchParams.get('cut')==='1'){
+            try{
+              const info=await stat(cut)
+              if(info.isFile()&&info.size<6000000)return send(res,200,{key:d.key,clip:(await readFile(cut)).toString('base64')})
+            }catch{ /* Render still pending. */ }
+            return send(res,404,{error:'cut_not_ready'})
+          }
           data.review=Object.fromEntries(['key','at','date','headline','text','threads','reels','screens','images','issues','news','urls','job'].map(k=>[k,d[k]]))
         }
       }
@@ -103,6 +111,7 @@ export async function socialInsightsApi(req, res, { requireUser, send, pool, env
       const tg=history.posts.find(p=>p.platform==='telegram')
       if(tg)data.accounts.push({platform:'telegram',account:new URL(tg.url).pathname.split('/')[1],followers:Object.entries(history.followers||{}).sort().at(-1)?.[1]?.telegram??null})
     }
+    if(new URL(req.url||'/','https://local.invalid').searchParams.get('cut')==='1')return send(res,404,{error:'cut_not_ready'})
     if(pool)try{data.shop=await shopInsights(user,pool)}catch(e){
       if(e.code!=='ENOENT')data.shopUnavailable=true
     }

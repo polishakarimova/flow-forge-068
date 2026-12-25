@@ -1,3 +1,4 @@
+import {Strategy,Production,Casebook,Team,Priorities} from './Studio'
 import {useState} from 'react'
 import {ArrowUpRight, ArrowRight, RefreshCw, Sparkles, CircleCheck, CircleAlert, ChevronRight, CalendarDays, Layers, Activity, ChartColumn, Network} from 'lucide-react'
 import {useEditorial} from '@/lib/editorialContext'
@@ -5,11 +6,11 @@ import type {PulseData} from './PulseBoard'
 import {networks} from './History'
 import './desk.css'
 
-type Tab='today'|'links'|'results'|'health'
+export type Tab='today'|'links'|'results'|'health'|'strategy'|'production'|'experiment'|'team'
 type Props={board:PulseData;tab:Tab;change:(t:Tab)=>void;refresh:()=>void;busy:boolean;preview?:string;archive?:string}
 const num=(n:number)=>n.toLocaleString('ru-RU')
 const stamp=(v?:string|number)=>v?new Date(v).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Kaliningrad'}):'нет данных'
-const tabs=[['today','Сегодня',CalendarDays],['links','Связи',Network],['results','Показатели',ChartColumn],['health','Автоматизация',Activity]] as const
+const tabs=[['today','Сегодня',CalendarDays],['strategy','Стратегия',Sparkles],['production','Производство',Layers],['links','Связи',Network],['results','Показатели',ChartColumn],['experiment','Эксперимент',ChartColumn],['team','Команда',Network],['health','Автоматизация',Activity]] as const
 function paths(d:PulseData){
  return d.posts.filter(m=>m.status==='published'&&m.metrics?.url).map(m=>{
   const row=d.rows.find(r=>r.material===m.id&&!r.conflict)
@@ -49,7 +50,7 @@ export function Desk({board:d,tab,change,refresh,busy,preview,archive}:Props){
    <button onClick={()=>change('links')}><span>Путь к продукту<strong>{live.filter(x=>x.route&&x.p).length} из {live.length} с продуктом и воронкой</strong></span><ChevronRight size={17}/></button>
    <a href="/products"><span>Продуктовая линейка<strong>Активные · {active.length} &nbsp; Черновики · {data?.main.products?.filter(p=>p.status==='draft').length||0}</strong></span><ArrowUpRight size={17}/></a>
    </div></div>
-   {h&&<><div className="kd-title"><h2>Блог в цифрах</h2><span>с {h.fromDate.split('-').reverse().join('.')} · замер {stamp(h.at)}</span></div>
+   <Priorities b={d}/>{h&&<><div className="kd-title"><h2>Блог в цифрах</h2><span>с {h.fromDate.split('-').reverse().join('.')} · замер {stamp(h.at)}</span></div>
    <div className="kd-kpis">
    <button onClick={()=>change('results')}>Просмотры<strong>{stats.length?num(stats.reduce((n,p)=>n+(p.metrics.views||0),0)):'—'}</strong><small>{stats.length} из {ps.length} материалов</small></button>
    {names.map(n=>{const rows=ps.filter(p=>p.platform===n),counts=rows.filter(p=>p.metrics.views!=null);return <a key={n} href={'/analytics?network='+n}><i className={'kd-mark '+n}/>{networks[n]}<strong>{counts.length?num(counts.reduce((t,p)=>t+(p.metrics.views||0),0)):'—'}</strong><small>Публикаций · {rows.length}</small></a>})}
@@ -58,6 +59,10 @@ export function Desk({board:d,tab,change,refresh,busy,preview,archive}:Props){
    {ps.some(p=>p.stale)&&<small className="kd-note">Для {ps.filter(p=>p.stale).length} из {ps.length} публикаций доступны только архивные данные. Их прирост не учитывается.</small>}
   </>}
   {tab==='results'&&h&&<Changes board={d} open={()=>change('links')}/>}
+  {tab==='strategy'&&<Strategy b={d}/>}
+  {tab==='production'&&<Production b={d}/>}
+  {tab==='experiment'&&<Casebook b={d}/>}
+  {tab==='team'&&<Team b={d}/>}
   {tab==='links'&&<Links board={d}/>}
   {tab==='health'&&<Health board={d} archive={archive}/>}
  </div>
@@ -77,7 +82,7 @@ function Health({board:d,archive}:{board:PulseData;archive?:string}){
  {items.map(([title,ok,detail,url])=><a className="kd-item" href={url} key={title}>{ok?<CircleCheck size={19} color="#34724e"/>:<CircleAlert size={19} color="#9b671e"/>}<span><strong>{title} · {ok?'есть данные':'проверить'}</strong>{detail}</span><ArrowUpRight size={16}/></a>)}
  {h?.issues?.map((issue,i)=><p key={i}>{issue}</p>)}
  <div className="kd-item"><CircleAlert size={19}/><span><strong>ChatPlace · запуск не подтверждён</strong>Проверь привязку Instagram и правило в кабинете. Текст и ссылка на бота доступны в карточке Reels.</span><a href="https://app.chatplace.io/" target="_blank" rel="noreferrer">Открыть ↗</a></div>
- <div className="kd-item"><Layers size={19}/><span><strong>Монтаж · локальная студия</strong>Для исходников с компьютера нужен включённый ПК. Публикации требуют согласования.</span><a href="/calendar">Календарь ↗</a></div></div>
+ <div className="kd-item"><Layers size={19}/><span><strong>Монтаж · локальная студия</strong>Видеоверсия слайдов собирается на сервере. Для исходников с компьютера нужен включённый ПК. Публикации требуют согласования.</span><a href="/calendar">Календарь ↗</a></div></div>
 }
 
 function Links({board:d}:{board:PulseData}){

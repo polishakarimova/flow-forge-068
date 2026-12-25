@@ -1,0 +1,28 @@
+.kd-board .kd .kd-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:6px;background:#f4f1fb;border-radius:20px}
+.kd-board .kd .kd-tabs button{justify-content:center;font-size:14px;padding:10px 3px}
+.kd-board .kd .kd-tabs button[aria-pressed=true]{box-shadow:0 3px 8px #6039ba24}
+.kd .st-prior{margin:20px 0 24px}
+.kd .st-cards,.kd .st-grid,.kd .st-numbers{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.kd .st-grid,.kd .st-numbers{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.kd .st-cards>*,.kd .st-line,.kd .st-tip{display:block;background:white;border:1px solid #e6dfef;border-radius:18px;padding:16px;color:#655d74;font-size:14px;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+.kd .st-cards strong,.kd .st-line strong,.kd .st-tip strong{color:#292037;font-size:16px;display:block;margin:3px 0 5px;line-height:1.3}
+.kd .st-prior .st-cards>:first-child{background:#f1ffca;border-color:#dff3a4}
+.kd .st-prior .st-cards a:hover,.kd .st-line:has(a:hover){border-color:#a585e8;box-shadow:0 6px 14px #4925820c}
+.kd .st-line,.kd .st-tip{margin:10px 0}
+.kd .st-tip{background:#f5f1ff;border-color:#e9e0fc}
+.kd .st small,.kd .st-line span,.kd .st-cut small{display:block;font-size:13px;color:#635575;margin:4px 0}
+.kd .st label,.kd .st h3{font-size:14px;font-weight:650;color:#372950;display:block}
+.kd .st h3{font-size:18px;margin:24px 0 10px}
+.kd .st input,.kd .st textarea,.kd .st select{width:100%;min-width:0;max-width:100%;margin:7px 0;padding:11px;border-radius:12px;border:1px solid #dcd4eb;font:inherit;font-size:16px;font-weight:450;background:white;color:#27183b;text-overflow:ellipsis}
+.kd .st textarea{min-height:86px;resize:vertical}
+.kd .st-grid>*,.kd .st-numbers>*{min-width:0;overflow-wrap:anywhere}
+.kd .st progress{width:100%;accent-color:#6736d0}
+.kd .st-steps{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}
+.kd-board .kd .st-steps button,.kd .st-steps a,.kd .st-chip,.st-cut button{display:inline-flex;align-items:center;border-radius:22px;background:#f2ecfe;color:#562aab;padding:9px 12px;font-size:14px;font-weight:600}
+.kd-board .kd .st-steps [aria-pressed=true]{background:#6039bc;color:white}
+.kd .st-link,.st-cut a,.kd .st-line a{color:#6531bf;font-weight:650;display:inline-block;margin-top:5px}
+.st-cut{display:grid;justify-items:start;gap:8px;margin:14px 0}
+.st-cut video{width:100%;max-width:290px;aspect-ratio:9/16;border-radius:15px;background:#231b2f}
+@media(max-width:980px){.kd .st-grid{grid-template-columns:1fr}.kd-board .kd .kd-tabs button{font-size:13px;gap:4px}}
+@media(max-width:760px){.kd-board .kd .kd-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.kd .st-cards{grid-template-columns:1fr;gap:8px}.kd .st-cards>*{padding:13px}.kd .st-numbers{gap:10px}.kd .st-numbers label{display:flex;flex-direction:column;justify-content:space-between}}
+@media(max-width:370px){.kd-board .kd .kd-tabs button svg{display:none}.kd .st-numbers{grid-template-columns:1fr}}

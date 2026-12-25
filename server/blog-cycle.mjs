@@ -18,10 +18,10 @@ const tasks=[
 export function plan(m,date=today()){
  const s=m.editorial?.studio||{}
  const pair=pairs(m).find(p=>p.productId===s.productId&&p.funnelId===s.funnelId)
- const start=s.start||date
+ const start=valid(s.start)?s.start:date
  const n=Math.min(3,Math.max(0,Math.floor((Date.parse(date)-Date.parse(start))/604800000)))
  const test=tasks[n]
- return {enabled:s.enabled===true,route:pair||null,start,end:iso(start,29),day:Math.floor((Date.parse(date)-Date.parse(start))/86400000)+1,week:n+1,task:test[0],angle:test[1],metric:test[2],goal:s.goal||'',ideas:(m.topics||[]).filter(t=>!t.archived&&t.isIdeaBank!==false&&!t.sourceKey?.startsWith('review-')&&!['social-history','blog-run'].includes(t.source)&&(!t.productId||t.productId===pair?.productId)&&/нейросет|(?:^|\s)ии(?=\s|$|[.,!?])|блог|контент|агент|промпт|автоматизац|gpt|разбор/iu.test(t.title)).map(t=>label(t.title,120)).filter(x=>!/@|https?:|\d{8}/i.test(x)).slice(0,18),previous:(s.runs||[]).slice(-6).map(r=>r.headline),lessons:(s.notes||[]).filter(x=>x.verdict==='repeat').slice(-3).map(x=>label(x.note,150))}
+ return {enabled:s.enabled===true,route:pair||null,start,end:iso(start,29),day:Math.floor((Date.parse(date)-Date.parse(start))/86400000)+1,week:n+1,task:test[0],angle:test[1],metric:test[2],goal:s.goal||'',ideas:(m.topics||[]).filter(t=>!t.archived&&t.isIdeaBank!==false&&!t.sourceKey?.startsWith('review-')&&!['social-history','blog-run'].includes(t.source)&&(!t.productId||t.productId===pair?.productId)&&/нейросет|(?:^|\s)ии(?=\s|$|[.,!?])|блог|контент|агент|промпт|автоматизац|gpt|разбор/iu.test(t.title)).map(t=>label(t.title,120)).filter(x=>!/@|https?:|\d{8}/i.test(x)).slice(0,18),received:(s.runs||[]).slice(-12).map(r=>r.key),previous:(s.runs||[]).slice(-6).map(r=>r.headline),lessons:(s.notes||[]).filter(x=>x.verdict==='repeat').slice(-3).map(x=>label(x.note,150))}
 }
 export function editStudio(m,input,fail){
  const prev=m.editorial.studio||{}
