@@ -5,21 +5,23 @@ import {useQuery} from '@tanstack/react-query'
 import {useAuth} from '@/lib/authContext'
 import {useEditorial} from '@/lib/editorialContext'
 type Day={date:string;material?:number;orders:number;starts:number;paid:number;gross:number;refunds:number;returned:number}
-export type Shop={at:string;since:string;days:Day[];links:Record<number,string>;missing:number;bot:string}
+export type Shop={at:string;since:string;days:Day[];unlinked?:{date:string;orders:number;notices:number}[];links:Record<number,string>;missing:number;bot:string}
 const fmt=(x:number)=>x.toLocaleString('ru-RU')
 const sum=(a:Day[])=>a.reduce((s,r)=>({orders:s.orders+r.orders,paid:s.paid+r.paid,net:s.net+r.gross-r.returned,refunds:s.refunds+r.refunds,starts:s.starts+r.starts}),{orders:0,paid:0,net:0,refunds:0,starts:0})
 export function ShopSummary({shop,from,to,short=false}:{shop:Shop;from:string;to:string;short?:boolean}){
  const {data}=useEditorial()
- const days=shop.days.filter(r=>r.date>=from&&r.date<=to),all=sum(days),unknown=sum(days.filter(r=>!r.material))
+ const range=shop.days.filter(r=>r.date>=from&&r.date<=to)
+ const days=range.filter(r=>r.material!=null),all=sum(days)
+ const unlinked=(shop.unlinked||[]).filter(r=>r.date>=from&&r.date<=to).reduce((n,r)=>n+r.notices,0)+sum(range.filter(r=>r.material==null)).paid
  const grouped=Array.from(new Set(days.map(r=>r.material).filter(Boolean)))
  const cards=data?.main.topics?.flatMap(t=>t.contentItems)
  return <article className="history-post">
- <div className="history-top"><h3>Заказы в Telegram · @{shop.bot}</h3><small>Обновлено {new Date(shop.at).toLocaleString('ru-RU',{timeZone:'Europe/Kaliningrad'})}</small></div>
+ <div className="history-top"><h3>Заказы по ссылкам из блога · @{shop.bot}</h3><small>Обновлено {new Date(shop.at).toLocaleString('ru-RU',{timeZone:'Europe/Kaliningrad'})}</small></div>
  {Date.now()-Date.parse(shop.at)>1800000&&<p role="status">Данные магазина старше 30 минут.</p>}
- <div className="history-line"><span>Создано заказов · {all.orders} &nbsp; Оплачено · {all.paid} &nbsp; Возвратов · {all.refunds}</span><strong>{fmt(all.net)} ₽</strong></div>
- <p>Без указания поста · оплат {unknown.paid} на сумму {fmt(unknown.net)} ₽ после возвратов</p>
+ {days.length>0?<div className="history-line"><span>Создано заказов · {all.orders} &nbsp; Оплачено · {all.paid} &nbsp; Возвратов · {all.refunds}</span><strong>{fmt(all.net)} ₽</strong></div>:<p>Нет заказов или запусков, связанных с публикациями за этот период.</p>}
+ {unlinked>0&&<small>Уведомлений об оплате в мастерской без метки публикации · {unlinked}. Они исключены из результатов блога.</small>}
  {shop.missing>0&&<small>Без даты оплаты · {shop.missing}. В период не вошли.</small>}
- <small>Заказы по дате создания, оплаты по дате платежа с учётом последующих возвратов. Свои заказы исключены. Ручные записи ведутся отдельно.</small>
+ <small>Источник — уведомления бота. Заказы по дате создания, суммы по дате уведомления с учётом возвратов. Ручные записи отдельно.</small>
  {grouped.map(id=>{const s=sum(days.filter(d=>d.material===id));return <div className="history-line" key={id}><a href={'/home?post='+id+'#results'}>{cards?.find(m=>m.id===id)?.title||'Материал '+id} ↗</a><span>Запуски {s.starts} → заказы {s.orders} → оплаты {s.paid} · {fmt(s.net)} ₽</span></div>})}
  {!short&&<details><summary>По дням и источникам</summary><p>Учитываем последний запуск бота за 48 часов до заказа. Если у него нет метки, источник остаётся неизвестным. Ссылка на конкретный пост доступна внутри карточки материала.</p>
  <small>Учёт запусков с {new Date(shop.since).toLocaleDateString('ru-RU')}. Запуски до подключения могли сохраниться частично.</small>

@@ -124,7 +124,7 @@ const Products = () => {
                       Продукты
                     </h1>
                     <span className="text-[13px] text-muted-foreground">
-                      / {products.length} продуктов
+                      / Карточки · {products.length}
                     </span>
                   </div>
                 </div>
@@ -142,6 +142,13 @@ const Products = () => {
 
           {/* Content */}
           <main className="flex-1 w-full mx-auto py-4 md:py-6 px-4 md:px-6 pb-20 md:pb-6 max-w-[1400px]">
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              {([['active','Активные'],['draft','Черновики'],['paused','На паузе'],['archived','Архив']] as const).map(([value,label])=>{
+                const count=products.filter(p=>p.status===value).length
+                const on=statusFilters.length===1&&statusFilters[0]===value
+                return count>0?<button key={value} aria-pressed={on} onClick={()=>setStatusFilters(on?[]:[value])} className={'rounded-full border px-3 py-2 text-xs font-semibold '+(on?'bg-primary text-primary-foreground':'bg-card text-foreground')}>{label} · {count}</button>:null
+              })}
+            </div>
             {/* Filters */}
             <div className="flex gap-1.5 mb-3 items-center overflow-visible">
               <ContentMultiDropdown

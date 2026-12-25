@@ -21,7 +21,9 @@ export function shopProjection(raw,user,main){
   if(safe.refunds>safe.paid||safe.returned>safe.gross)throw Error('Inconsistent refund')
   return safe
  })
- return {days,links,at:raw.at,since:raw.since,missing:raw.missing,bot:raw.bot}
+ // Workshop numbers without a matching owner-specific tag are not blog revenue.
+ const unlinked=days.filter(d=>d.material==null).map(({date,orders,paid})=>({date,orders,notices:paid}))
+ return {days:days.filter(d=>d.material!=null),unlinked,links,at:raw.at,since:raw.since,missing:raw.missing,bot:raw.bot}
 }
 export async function shopInsights(user,pool){
  const raw=JSON.parse(await readFile('/var/lib/karta-shop-facts/totals.json','utf8'))

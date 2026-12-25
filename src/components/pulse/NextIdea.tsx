@@ -31,7 +31,7 @@ export function NextIdea({board:b}:{board:PulseData}){
    if(result.id)cards.open({material:Number(result.id)})
   }catch(e){say(e instanceof Error?e.message:'Не удалось сохранить')}
  }
- return <details className="history border rounded-xl p-4"><summary>Что выпустить дальше · {p.name}</summary>
+ return <details className="idea-planner history border rounded-xl p-4"><summary>Что выпустить дальше · {p.name}</summary>
  <div className="history-tools">
  <select aria-label="Для какого продукта" value={p.id} onChange={e=>{pick(e.target.value);choose('');select('');search('')}}>{products.map(p=><option key={p.id} value={p.id}>{p.name}{p.status!=='active'?' · на подготовке':''}</option>)}</select>
  <select aria-label="Зачем" value={goal} onChange={e=>{aim(e.target.value);choose('')}}>{['Обсуждение','Заявки','Охват'].map(s=><option key={s}>{s}</option>)}</select>

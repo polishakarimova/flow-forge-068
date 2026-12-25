@@ -293,6 +293,21 @@ export function applyEditorial(originalMain, originalPubs, command) {
     topic.contentItems.push({id,title,body:'',platformId:input.platformId,createdDate:dateNow(),publishDate:publishedDate,status:'published',revision:1,metrics:{publishedDate,url:link}})
     topic.formatIds=[...new Set([...(topic.formatIds||[]),input.platformId])]
     result={id}
+  } else if(type==='material.route') {
+    const m=all(main).find(x=>x.id===input.id)
+    if(!m||m.status!=='published'||!m.metrics?.url)fail('Выберите вышедшую публикацию со ссылкой.')
+    if(!Number.isSafeInteger(input.revision))fail('Обновите карточку.')
+    checkRevision(m,input)
+    const p=main.products?.find(x=>x.id===input.productId&&x.status==='active')
+    const f=main.funnels?.find(x=>x.id===input.funnelId&&x.active)
+    if(!p||!f||!productIds(f).includes(p.id))fail('Выберите действующий продукт из этой воронки.')
+    const assigned=main.funnels.filter(x=>x.contentItemIds?.includes(m.id))
+    if(assigned.some(x=>x!==f)||m.funnelId&&m.funnelId!==f.id||m.productId&&m.productId!==p.id)fail('В карточке уже есть другая связь. Сверьте её перед заменой.',409)
+    if(m.funnelId!==f.id||m.productId!==p.id||!assigned.length){
+      m.funnelId=f.id;m.productId=p.id;m.revision=(m.revision||1)+1
+      f.contentItemIds=[...new Set([...(f.contentItemIds||[]),m.id])];f.contentCount=f.contentItemIds.length
+    }
+    result={id:m.id}
   } else if(type==='material.outcome') {
     const material=all(main).find(m=>m.id===input.id)
     if(!material)fail('Сначала выберите карточку из Карты.',404)

@@ -48,8 +48,33 @@ test('One bot link per material, no attribution on untagged orders or another ow
  data.days=[{...row,tag:new URL(links[13]).searchParams.get('start')},row]
  const x=shopProjection(data,user,main)
  assert.equal(x.days[0].material,13)
- assert.equal(x.days[1].material,undefined)
+ assert.equal(x.days.length,1)
+ assert.deepEqual(x.unlinked,[{date:row.date,orders:1,notices:1}])
+ assert.equal(x.days.reduce((n,r)=>n+r.gross,0),99)
+ data.days=[{...row,gross:1752},{...row,gross:1737,tag:'kk_unrecognized'},{...row,gross:641}]
+ const clean=shopProjection(data,user,main)
+ assert.equal(clean.days.length,0)
+ assert.equal(clean.unlinked.length,3)
+ assert.ok(clean.unlinked.every(r=>r.gross===undefined && r.paid===undefined))
+
  assert.equal(shopProjection(data,{id:'test',telegramId:'321'},main),undefined)
  assert.equal(x.binding,undefined)
  assert.equal(x.days[0].tag,undefined)
+})
+
+test('Only an explicit active pair can route a live post. Retain evidence, metrics and schedule.',()=>{
+ const m={id:65,title:'Сюжет',status:'published',body:'Текст',metrics:{url:'https://t.me/example/234',views:80},publicPath:{keyword:'ХОЧУ'}}
+ const state={...main,topics:[{...main.topics[0],contentItems:[m]}],funnels:[{id:'abc',active:true,consultationId:2,contentItemIds:[]}]}
+ const cmd={id:65,revision:1,productId:2,funnelId:'abc'}
+ const go=(s,input=cmd)=>applyEditorial(s,{schema:1,items:[]},{type:'material.route',input})
+ const x=go(state)
+ assert.deepEqual(x.main.topics[0].contentItems[0],{...m,productId:2,funnelId:'abc',revision:2})
+ assert.deepEqual(x.main.funnels[0].contentItemIds,[65])
+ assert.deepEqual(x.publications.items,[])
+ assert.throws(()=>go(x.main))
+ assert.throws(()=>go(state,{...cmd,productId:99}))
+ assert.throws(()=>go({...state,products:[{id:2,status:'draft'}]}))
+ assert.throws(()=>go({...state,funnels:[{id:'abc',active:true,consultationId:89}]}))
+ assert.throws(()=>go({...state,topics:[{contentItems:[{...m,status:'in_progress'}]}]}))
+ assert.deepEqual(go(x.main,{...cmd,revision:2}).main.funnels[0].contentItemIds,[65])
 })

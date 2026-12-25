@@ -6,10 +6,14 @@ export function canon(raw?:string){
  if(u.protocol!=='https:'||u.port||u.username||u.password)return ''
  const host=u.hostname.replace(/^www\./,'').replace(/^threads\.net$/,'threads.com'),path=u.pathname.replace(/^\/reels\//,'/reel/').replace(/\/$/,'')
  if(host==='instagram.com'&&/^\/(p|reel|tv)\/[\w-]+$|^\/stories\/[\w.]+\/\d+$/.test(path)||host==='threads.com'&&/^\/@[\w.]+\/post\/[\w-]+$/.test(path)||host==='t.me'&&/^\/\w+\/\d+$/.test(path))return 'https://'+host+path
- }catch{}
+ }catch{ /* No usable permalink */ }
  return ''
 }
-export function report(data:Workspace,today:string,name:string,social?:any):PulseData{
+export type PulseSource=Pick<PulseData,'shop'|'shopUnavailable'|'history'> & {
+ posts:Array<{url:string;kind:string;stale?:boolean;prior?:[string,number];publishedAt:string;reportingDate?:string;title?:string;metrics?:Record<string,number|null>}>
+ owner?:string;archive?:string;collectedAt?:string;review?:PulseData['day'];reviewArchive?:{key:string;at:number;headline:string}[]
+}
+export function report(data:Workspace,today:string,name:string,social?:PulseSource):PulseData{
  const {main,publications}=data,events=main.blogEvents||[]
  const posts=(main.topics||[]).flatMap(t=>(t.contentItems||[]).map(m=>({...m,topic:t.title,idea:t.id,format:m.platformId,product:m.productId??t.productId,funnel:m.funnelId})))
  const products=main.products||[],funnels=(main.funnels||[]).map(f=>({id:f.id,name:f.keyword||f.product,ids:f.contentItemIds,cta:f.cta,products:[f.leadMagnetId,f.tripwireId,f.midTicketId,f.flagshipId,f.consultationId].filter(x=>x!=null) as number[]}))
